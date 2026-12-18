@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Park helper</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0a5566">
+<meta name="claude:search" content="An interactive theme park day planner for Walt Disney World that simulates each park day ride by ride from modeled wait times. Compare standby only, Multi Pass with Single Pass, and Premier Pass on rides done, minutes in line and cost, tweak ride priorities and family settings, and re-plan in the park. Looks like a lagoon-blue itinerary timeline with coral highlights.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4fbfc,#071c22);--card:light-dark(#fff,#0d2a33);--ink:light-dark(#0b2730,#e8f6f7);--mute:light-dark(#4d6a72,#9dbcc2);--sea:#0a5566;--sea2:light-dark(#d6eef1,#123a45);--coral:#ff6f59;--sun:#ffc145;--line:light-dark(#cfe3e6,#1d4652)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,system-ui,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,5vw,48px)}h2{font-size:24px;margin-bottom:12px}h3{font-size:18px}
+.band{padding:clamp(20px,3.5vw,44px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--sea);color:#fff}
+header p{color:#cfeff3;margin:8px 0 0;max-width:70ch}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:18px}
+nav button,.seg button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:10px 18px;min-height:44px;cursor:pointer;background:rgba(255,255,255,.14);color:#fff}
+nav button[aria-pressed=true]{background:#fff;color:var(--sea)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{background:var(--sea2);color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--coral);color:#1b0b07}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.days{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-bottom:16px}
+.day{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;text-align:left;font:inherit;color:inherit;min-height:44px}
+.day[aria-pressed=true]{border-color:var(--coral)}
+.day b{font-family:Fredoka;font-size:18px;display:block}
+.day span{color:var(--mute);font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin:16px 0}
+.stat{background:var(--card);border-radius:12px;padding:12px 14px;border:1px solid var(--line)}
+.stat b{font-family:Fredoka;font-size:28px;display:block;line-height:1.1}
+.stat span{color:var(--mute);font-size:14px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.tl{background:var(--card);border-radius:14px;border:1px solid var(--line);overflow:hidden}
+.ev{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;gap:10px;padding:10px 14px;border-top:1px solid var(--line);align-items:center}
+.ev:first-child{border-top:0}
+.ev time{font-weight:700;font-variant-numeric:tabular-nums}
+.ev small{display:block;color:var(--mute);font-size:13px}
+.tag{font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.t-ll{background:var(--coral);color:#1b0b07}.t-sb{background:var(--sea2)}.t-br{background:var(--sun);color:#2a1d00}.t-pp{background:#7a3cff;color:#fff}
+.heat td,.heat th{padding:8px 10px;text-align:center;font-weight:700;border:2px solid var(--card)}.heat th{font-weight:700;color:var(--mute);font-size:14px}
+.combo{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.combo.top{border-color:var(--coral)}
+.combo .days2{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.combo .days2 span{background:var(--sea2);border-radius:8px;padding:4px 10px;font-size:14px}
+.combo .nums{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute)}
+.combo .nums b{color:var(--ink);font-size:16px}
+.bars .b{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.5em;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+.bars i{display:block;height:16px;border-radius:8px;background:var(--sea)}
+.bars i.c{background:var(--coral)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.panel+.panel{margin-top:14px}
+.note{color:var(--mute);font-size:14px}
+.verdict{font-size:17px;margin:8px 0 0}
+label{font-size:14px;color:var(--mute)}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px}
+input[type=number]{width:5.5em}input[type=time]{width:8em}
+input[type=range]{width:100%;min-height:32px;accent-color:var(--coral);padding:0;border:0;background:none}
+.pri{display:grid;grid-template-columns:minmax(0,1fr) 9em 1.6em;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.pri b{font-weight:700}
+.pri small{color:var(--mute);display:block;font-size:13px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px}
+.check li{margin:6px 0}
+.live td,.live th{padding:6px 8px;border-top:1px solid var(--line);text-align:left}
+.live table{border-collapse:collapse;width:100%}
+.scroll{overflow-x:auto}
+.hide{display:none!important}
+button.small{font:inherit;font-size:14px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 12px;min-height:44px;cursor:pointer}
+@media(max-width:600px){.ev{grid-template-columns:3.8em minmax(0,1fr)}.ev .tag{grid-column:2;justify-self:start}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Park day helper</h1>
+  <p>Re-plans the rest of your Disney World park day from live waits. Set your dates, parks and family in Priorities &amp; settings; they stay on this phone.</p>
+  <nav id="tabs"><button data-v="parks" aria-pressed="true">Which park when</button><button data-v="plan">Day plans</button><button data-v="book">Booking checklist</button><button data-v="tweak">Priorities &amp; settings</button><button data-v="live">In the park</button></nav>
+</div></header>
+
+<main class="band"><div class="wrap">
+<section id="v-parks">
+  <h2>Which park on which day</h2>
+  <p class="note" style="margin-top:-6px">Every single-park day and every park-hop split (12:30 or 3:30) is simulated with your priorities, then every combination across your days is ranked. Visiting a park twice counts its big rides only once.</p>
+  <div class="row" style="margin:10px 0 16px"><div class="seg" id="modes2"><button data-om="standby">Standby only</button><button data-om="multi">Multi + Single Pass</button><button data-om="pays">Premier where it pays</button><button data-om="force">Always Premier at my Premier parks</button></div><label><input type="checkbox" id="hopper2"> Park hopper tickets</label></div>
+  <div class="grid2"><div id="combos"><p class="note">Calculating…</p></div>
+  <div><div class="panel"><h3>How busy each park will be</h3><p class="note">Expected crowds vs. a typical February Tue-Thu, from 2016-2020 weekday patterns. Lower is better.</p><div class="scroll"><table class="heat" id="heat"></table></div></div>
+  <div class="panel"><h3>How to read this</h3><p class="note">Ride points weight each ride by priority squared, so must-dos count far more than fillers. The overall score subtracts the money spent, valued at your "hour out of line" setting, so a hop or Premier Pass only ranks high if it earns its cost. Pass cost covers the people aged 3 and up; hopping adds the hopper upgrade. Travel between parks: monorail MK↔EPCOT about 40 min, Skyliner EPCOT↔Studios about 30, bus MK↔Studios about 50, with a stroller.</p></div></div></div>
+</section>
+
+<section id="v-plan" class="hide">
+  <div class="days" id="days"></div>
+  <div class="row"><div class="seg" id="modes"><button data-m="standby">Standby only</button><button data-m="multi">Multi + Single Pass</button><button data-m="premier">Premier Pass</button></div></div>
+  <div class="stats" id="stats"></div>
+  <div class="grid2">
+    <div><div class="tl" id="tl"></div><p class="note">Times are a plan, not a promise: waits shown are expected real waits (Disney's posted times run high). Lightning Lane return windows assume the first booking-window morning.</p></div>
+    <div>
+      <div class="panel"><h3>Is Premier Pass worth it this day?</h3><div id="verdict"></div><div class="bars" id="cmp"></div></div>
+      <div class="panel"><h3>Where the numbers come from</h3><p class="note" id="src"></p></div>
+    </div>
+  </div>
+</section>
+
+<section id="v-book" class="hide">
+  <h2>What to book, and when</h2>
+  <div class="row"><label for="checkin">Resort check-in date</label><input type="date" id="checkin" value=""></div>
+  <div class="cols" id="book" style="margin-top:16px"></div>
+</section>
+
+<section id="v-tweak" class="hide">
+  <h2>Priorities &amp; settings</h2>
+  <div class="cols">
+    <div class="panel"><h3>Family</h3>
+      <div class="row"><label for="kidH">Older kid height (in)</label><input type="number" id="kidH" value="48"><label for="todH">Toddler height (in)</label><input type="number" id="todH" value="34"></div>
+      <div class="row" style="margin-top:8px"><label><input type="checkbox" id="swap" checked> Use Rider Switch (other parent rides after, kid rides twice)</label></div>
+      <div class="row" style="margin-top:8px"><label for="payers">People who need passes (age 3+)</label><input type="number" id="payers" value="3"></div>
+      <div class="row" style="margin-top:8px"><label><input type="checkbox" id="hopper"> Consider park hopping</label><label for="hopCost">Hopper upgrade per person ($)</label><input type="number" id="hopCost" value="95"></div>
+      <div class="row" style="margin-top:8px"><label for="tval">What an hour out of line is worth to you ($)</label><input type="number" id="tval" value="100"></div>
+    </div>
+    <div class="panel"><h3>Days</h3><div id="dayset"></div><p class="note">Resort guests get Early Entry 30 minutes before opening. Feb hours are published around Jan 10; until then these are typical February hours.</p></div>
+    <div class="panel"><h3>Premier Pass</h3><p class="note" style="margin-top:0">Parks you'd consider buying Premier for. The park-and-day ranking only tries Premier at these.</p><div class="row" id="ppset"></div></div>
+    <div class="panel"><h3>Prices per person (estimates)</h3><div id="prices"></div><p class="note">Live prices for the next 30 days already range: Magic Kingdom Premier $419-499, Multi $32-45 (holiday period). Premier is priced by date: the planner raises or lowers the price you enter here with each day's expected crowd (about ±5% across your days). Update when Feb prices post.</p></div>
+  </div>
+  <h2 style="margin-top:24px">Ride priorities</h2>
+  <p class="note">0 = skip, 5 = must-do.</p>
+  <div class="cols" id="pris"></div>
+  <p><button class="small" id="reset">Reset all settings</button></p>
+</section>
+
+<section id="v-live" class="hide">
+  <h2>In the park</h2>
+  <div class="row"><label for="lpark">Park</label><select id="lpark"><option value="MK">Magic Kingdom</option><option value="HS">Hollywood Studios</option><option value="EP">EPCOT</option></select>
+  <label for="lnow">Time now</label><input type="time" id="lnow"><button class="small" id="lfetch">Get live waits</button></div>
+  <p class="note" id="lstatus"></p>
+  <div class="grid2"><div><h3>Rest of today</h3><div class="tl" id="ltl" style="margin-top:8px"></div></div>
+  <div class="panel live"><h3>Done, down, or a different wait</h3><p class="note">Tick rides you've done; type a current wait to override the model; tick Down for a breakdown.</p><div class="scroll"><table id="ltab"></table></div></div></div>
+</section>
+</div></main>
+<footer class="band note"><div class="wrap">Wait history: TouringPlans open datasets (2016-2020, Feb Tue-Thu). Live waits, Lightning Lane prices and locations: themeparks.wiki. Lightning Lane rules follow 2026 reporting; check the My Disney Experience app before booking.</div></footer>
+
+<script>window.MODEL={"crowd":{"MK":{"dow":[1,1.03,0.99,0.84,0.95,1.05,1.12],"presFriVsFri":1.27},"EP":{"dow":[1.11,1.08,1.02,0.82,0.84,0.94,1.17],"presFriVsFri":1.16},"HS":{"dow":[1.11,1.1,0.91,0.84,0.94,0.99,1.09],"presFriVsFri":1.16}},"built":"2026-12-18T11:59:18.503Z","liveDays":0,"parks":{"MK":{"shape":[null,null,null,null,null,null,null,null,0.196,0.405,0.692,0.926,0.964,1,0.976,0.895,0.939,0.881,0.801,0.61,0.454,0.393,0.313,0.239],"rides":[{"name":"TRON Lightcycle / Run","id":"5a43d1a7-ad53-4d25-abfe-25625f0da304","lat":28.419625,"lon":-81.577985,"height":48,"thrill":3,"toddler":false,"dur":2,"ll":"single","peak":80,"peakSource":"estimate","sell":null,"pri":5,"shape":null,"actRatio":0.6},{"name":"Seven Dwarfs Mine Train","id":"9d4d5229-7142-44b6-b4fb-528920969a2c","lat":28.42037,"lon":-81.58031,"height":38,"thrill":2,"toddler":false,"dur":3,"ll":"single","peak":75,"peakSource":"estimate","sell":null,"pri":5,"shape":[null,null,null,null,null,null,null,0.153,0.165,0.624,0.875,0.963,0.96,0.995,1,0.949,0.984,0.931,0.852,0.68,0.519,0.434,0.397,0.294],"actRatio":0.45},{"name":"Space Mountain","id":"b2260923-9315-40fd-9c6b-44dd811dbe64","lat":28.4188341691,"lon":-81.5781962872,"height":44,"thrill":3,"toddler":false,"dur":3,"ll":"multi","peak":60,"peakSource":"estimate","sell":15,"pri":5,"shape":[null,null,null,null,null,null,null,null,0.141,0.268,0.635,0.915,0.986,1,0.947,0.891,0.943,0.853,0.864,0.694,0.488,0.414,0.302,0.239],"actRatio":0.4},{"name":"Big Thunder Mountain Railroad","id":"de3309ca-97d5-4211-bffe-739fed47e92f","lat":28.4199638504,"lon":-81.5846422864,"height":40,"thrill":2,"toddler":false,"dur":4,"ll":"multi","peak":55,"peakSource":"estimate","sell":16,"pri":5,"shape":null,"actRatio":0.6},{"name":"Tiana's Bayou Adventure","id":"73cb9445-0695-47a3-87ce-d08ae36b5f3c","lat":28.419418,"lon":-81.58498,"height":40,"thrill":2,"toddler":false,"dur":11,"ll":"multi","peak":65,"peakSource":"estimate","sell":12,"pri":5,"shape":[null,null,null,null,null,null,null,null,0.079,0.121,0.444,0.734,0.845,1,0.936,0.811,0.85,0.809,0.655,0.426,0.285,0.283,0.124,null],"actRatio":0.51},{"name":"Peter Pan's Flight","id":"86a41273-5f15-4b54-93b6-829f140e5161","lat":28.4202640272,"lon":-81.5818916811,"height":0,"thrill":0,"toddler":true,"dur":3,"ll":"multi","peak":70,"peakSource":"estimate","sell":11,"pri":4,"shape":null,"actRatio":0.6},{"name":"Jungle Cruise","id":"796b0a25-c51e-456e-9bb8-50a324e301b3","lat":28.41797818,"lon":-81.5834393157,"height":0,"thrill":0,"toddler":true,"dur":10,"ll":"multi","peak":50,"peakSource":"estimate","sell":15,"pri":4,"shape":null,"actRatio":0.6},{"name":"Haunted Mansion","id":"2551a77d-023f-4ab1-9a19-8afec0190f39","lat":28.4202,"lon":-81.58288,"height":0,"thrill":0,"toddler":true,"dur":9,"ll":"multi","peak":45,"peakSource":"estimate","sell":17,"pri":4,"shape":null,"actRatio":0.6},{"name":"Pirates of the Caribbean","id":"352feb94-e52e-45eb-9c92-e4b44c6b1a9d","lat":28.4179699235,"lon":-81.5842252029,"height":0,"thrill":0,"toddler":true,"dur":9,"ll":"multi","peak":40,"peakSource":"estimate","sell":18,"pri":4,"shape":[null,null,null,null,null,null,null,null,null,0.289,0.666,0.994,1,0.947,0.95,0.799,0.864,0.783,0.63,0.404,0.271,0.224,0.164,0.138],"actRatio":0.68},{"name":"Buzz Lightyear","id":"72c7343a-f7fb-4f66-95df-c91016de7338","lat":28.4182868839,"lon":-81.5794086456,"height":0,"thrill":0,"toddler":true,"dur":5,"ll":"multi","peak":40,"peakSource":"estimate","sell":16,"pri":4,"shape":null,"actRatio":0.6},{"name":"The Many Adventures of Winnie the Pooh","id":"0d94ad60-72f0-4551-83a6-ebaecdd89737","lat":28.420212,"lon":-81.580266,"height":0,"thrill":0,"toddler":true,"dur":4,"ll":"multi","peak":35,"peakSource":"estimate","sell":17,"pri":3,"shape":null,"actRatio":0.6},{"name":"Under the Sea","id":"3cba0cb4-e2a6-402c-93ee-c11ffcb127ef","lat":28.4211203226,"lon":-81.5799752427,"height":0,"thrill":0,"toddler":true,"dur":6,"ll":"multi","peak":25,"peakSource":"estimate","sell":19,"pri":3,"shape":null,"actRatio":0.6},{"name":"\"it's a small world\"","id":"f5aad2d4-a419-4384-bd9a-42f86385c750","lat":28.4204816402,"lon":-81.5820392026,"height":0,"thrill":0,"toddler":true,"dur":11,"ll":"multi","peak":25,"peakSource":"estimate","sell":19,"pri":3,"shape":null,"actRatio":0.6},{"name":"The Barnstormer","id":"924a3b2c-6b4b-49e5-99d3-e9dc3f2e8a48","lat":28.4207661576,"lon":-81.5783907473,"height":35,"thrill":1,"toddler":false,"dur":1,"ll":"multi","peak":25,"peakSource":"estimate","sell":19,"pri":3,"shape":null,"actRatio":0.6},{"name":"Dumbo the Flying Elephant","id":"890fa430-89c0-4a3f-96c9-11597888005e","lat":28.420509033,"lon":-81.5789473057,"height":0,"thrill":0,"toddler":true,"dur":2,"ll":"multi","peak":25,"peakSource":"estimate","sell":19,"pri":3,"shape":null,"actRatio":0.6},{"name":"Tomorrowland Speedway","id":"f163ddcd-43e1-488d-8276-2381c1db0a39","lat":28.419368,"lon":-81.579302,"height":32,"thrill":0,"toddler":true,"dur":5,"ll":"multi","peak":30,"peakSource":"estimate","sell":19,"pri":2,"shape":null,"actRatio":0.6},{"name":"Mad Tea Party","id":"0aae716c-af13-4439-b638-d75fb1649df3","lat":28.4200230397,"lon":-81.5798248916,"height":0,"thrill":1,"toddler":true,"dur":2,"ll":"multi","peak":20,"peakSource":"estimate","sell":20,"pri":2,"shape":null,"actRatio":0.6},{"name":"Astro Orbiter","id":"d9d12438-d999-4482-894b-8955fdb20ccf","lat":28.4184926179,"lon":-81.5789887902,"height":0,"thrill":1,"toddler":true,"dur":2,"ll":"none","peak":30,"peakSource":"estimate","sell":null,"pri":2,"shape":null,"actRatio":0.6},{"name":"Tomorrowland Transit Authority PeopleMover","id":"ffcfeaa2-1416-4920-a1ed-543c1a1695c4","lat":28.418155,"lon":-81.579033,"height":0,"thrill":0,"toddler":true,"dur":10,"ll":"none","peak":25,"peakSource":"estimate","sell":null,"pri":3,"shape":null,"actRatio":0.6},{"name":"Monsters, Inc. Laugh Floor","id":"e8f0b426-7645-4ea3-8b41-b94ae7091a41","lat":28.4183977566,"lon":-81.5797358751,"height":0,"thrill":0,"toddler":true,"dur":15,"ll":"multi","peak":15,"peakSource":"estimate","sell":20,"pri":2,"shape":null,"actRatio":0.6},{"name":"Mickey's PhilharMagic","id":"7c5e1e02-3a44-4151-9005-44066d5ba1da","lat":28.4200304909,"lon":-81.5814839853,"height":0,"thrill":0,"toddler":true,"dur":12,"ll":"multi","peak":15,"peakSource":"estimate","sell":20,"pri":2,"shape":null,"actRatio":0.6},{"name":"Enchanted Tales with Belle","id":"e76c93df-31af-49a5-8e2f-752c76c937c9","lat":28.4209906,"lon":-81.58093,"height":0,"thrill":0,"toddler":true,"dur":20,"ll":"multi","peak":25,"peakSource":"estimate","sell":19,"pri":2,"shape":null,"actRatio":0.6},{"name":"The Magic Carpets of Aladdin","id":"96455de6-f4f1-403c-9391-bf8396979149","lat":28.41843,"lon":-81.583472,"height":0,"thrill":0,"toddler":true,"dur":2,"ll":"multi","peak":20,"peakSource":"estimate","sell":20,"pri":1,"shape":null,"actRatio":0.6},{"name":"Prince Charming Regal Carrousel","id":"273ddb8d-e7b5-4e34-8657-1113f49262a5","lat":28.420169,"lon":-81.581255,"height":0,"thrill":0,"toddler":true,"dur":2,"ll":"none","peak":10,"peakSource":"estimate","sell":null,"pri":1,"shape":null,"actRatio":0.6}]},"EP":{"shape":[null,null,null,null,null,null,null,null,0.221,0.438,0.863,1,0.84,0.665,0.581,0.582,0.532,0.481,0.406,0.401,0.292,0.219,0.21,null],"rides":[{"name":"Guardians of the Galaxy: Cosmic Rewind","id":"e3549451-b284-453d-9c31-e3b1207abd79","lat":28.3749021961781,"lon":-81.5478397673417,"height":42,"thrill":3,"toddler":false,"dur":4,"ll":"single","peak":75,"peakSource":"estimate","sell":null,"pri":5,"shape":null,"actRatio":0.6},{"name":"Frozen Ever After","id":"8d7ccdb1-a22b-4e26-8dc8-65b1938ed5f0","lat":28.370745,"lon":-81.54653,"height":0,"thrill":0,"toddler":true,"dur":6,"ll":"A","peak":60,"peakSource":"estimate","sell":11,"pri":5,"shape":null,"actRatio":0.6},{"name":"Remy's Ratatouille Adventure","id":"1e735ffb-4868-47f1-b2cd-2ac1156cd5f0","lat":28.36825,"lon":-81.553097,"height":0,"thrill":1,"toddler":true,"dur":5,"ll":"A","peak":55,"peakSource":"estimate","sell":12,"pri":4,"shape":null,"actRatio":0.6},{"name":"Test Track","id":"37ae57c5-feaf-4e47-8f27-4b385be200f0","lat":28.373228,"lon":-81.547489,"height":48,"thrill":2,"toddler":false,"dur":5,"ll":"A","peak":60,"peakSource":"estimate","sell":14,"pri":5,"shape":null,"actRatio":0.6},{"name":"Soarin'","id":"81b15dfd-cf6a-466f-be59-3dd65d2a2807","lat":28.373592,"lon":-81.552248,"height":40,"thrill":1,"toddler":false,"dur":6,"ll":"B","peak":40,"peakSource":"estimate","sell":17,"pri":3,"shape":[null,null,null,null,null,null,null,null,0.248,0.498,0.956,1,0.891,0.763,0.721,0.731,0.667,0.648,0.567,0.542,0.398,0.291,0.282,null],"actRatio":0.62},{"name":"Mission: SPACE","id":"5b6475ad-4e9a-4793-b841-501aa382c9c0","lat":28.373927,"lon":-81.547156,"height":40,"thrill":2,"toddler":false,"dur":6,"ll":"B","peak":20,"peakSource":"estimate","sell":20,"pri":2,"shape":null,"actRatio":0.6},{"name":"Spaceship Earth","id":"480fde8f-fe58-4bfb-b3ab-052a39d4db7c","lat":28.375583,"lon":-81.549401,"height":0,"thrill":0,"toddler":true,"dur":16,"ll":"B","peak":20,"peakSource":"estimate","sell":20,"pri":2,"shape":[null,null,null,null,null,null,null,null,0.171,0.337,0.737,1,0.787,0.549,0.425,0.405,0.366,0.282,0.217,0.23,0.162,0.129,0.122,null],"actRatio":0.55},{"name":"Living with the Land","id":"8f353879-d6ac-4211-9352-4029efb47c18","lat":28.374245,"lon":-81.552301,"height":0,"thrill":0,"toddler":true,"dur":14,"ll":"B","peak":15,"peakSource":"estimate","sell":20,"pri":1,"shape":null,"actRatio":0.6},{"name":"The Seas with Nemo","id":"fb076275-0570-4d62-b2a9-4d6515130fa3","lat":28.374904,"lon":-81.550852,"height":0,"thrill":0,"toddler":true,"dur":5,"ll":"B","peak":10,"peakSource":"estimate","sell":20,"pri":2,"shape":null,"actRatio":0.6},{"name":"Turtle Talk With Crush","id":"57acb522-a6fc-4aa4-a80e-21f21f317250","lat":28.375255,"lon":-81.551047,"height":0,"thrill":0,"toddler":true,"dur":15,"ll":"B","peak":10,"peakSource":"estimate","sell":20,"pri":2,"shape":null,"actRatio":0.6},{"name":"Journey Into Imagination","id":"75449e85-c410-4cef-a368-9d2ea5d52b58","lat":28.372994,"lon":-81.551401,"height":0,"thrill":0,"toddler":true,"dur":6,"ll":"B","peak":10,"peakSource":"estimate","sell":20,"pri":1,"shape":null,"actRatio":0.6},{"name":"Gran Fiesta Tour","id":"22f48b73-01df-460e-8969-9eb2b4ae836c","lat":28.371649,"lon":-81.547368,"height":0,"thrill":0,"toddler":true,"dur":7,"ll":"none","peak":10,"peakSource":"estimate","sell":null,"pri":1,"shape":null,"actRatio":0.6},{"name":"Journey of Water","id":"dae68dee-dfba-4128-b594-6aa12add1070","lat":28.374691,"lon":-81.550378,"height":0,"thrill":0,"toddler":true,"dur":15,"ll":"B","peak":15,"peakSource":"estimate","sell":20,"pri":2,"shape":null,"actRatio":0.6}]},"HS":{"shape":[null,null,null,null,null,null,null,0.119,0.586,0.711,0.98,1,0.904,0.887,0.931,0.878,0.84,0.787,0.687,0.422,0.312,null,null,null],"rides":[{"name":"Star Wars: Rise of the Resistance","id":"1a2e70d9-50d5-4140-b69e-799e950f7d18","lat":28.354884,"lon":-81.560457,"height":40,"thrill":2,"toddler":false,"dur":18,"ll":"single","peak":80,"peakSource":"estimate","sell":null,"pri":5,"shape":null,"actRatio":0.6},{"name":"Slinky Dog Dash","id":"399aa0a1-98e2-4d2b-b297-2b451e9665e1","lat":28.356245,"lon":-81.562786,"height":38,"thrill":2,"toddler":false,"dur":2,"ll":"A","peak":70,"peakSource":"estimate","sell":10,"pri":5,"shape":[null,null,null,null,null,null,null,null,0.829,0.989,1,0.979,0.898,0.83,0.867,0.843,0.774,0.714,0.672,0.471,null,null,null,null],"actRatio":0.59},{"name":"Mickey & Minnie's Runaway Railway","id":"6e118e37-5002-408d-9d88-0b5d9cdb5d14","lat":28.3566783801,"lon":-81.5605667783,"height":0,"thrill":0,"toddler":true,"dur":5,"ll":"A","peak":50,"peakSource":"estimate","sell":13,"pri":5,"shape":null,"actRatio":0.6},{"name":"Rock ’n’ Roller Coaster","id":"e516f303-e82d-4fd3-8fbf-8e6ab624cf89","lat":28.359712,"lon":-81.56059,"height":48,"thrill":3,"toddler":false,"dur":2,"ll":"A","peak":50,"peakSource":"estimate","sell":14,"pri":4,"shape":[null,null,null,null,null,null,null,null,0.503,0.548,0.943,1,0.867,0.853,0.858,0.808,0.804,0.757,0.707,0.477,0.351,null,null,null],"actRatio":0.47},{"name":"The Twilight Zone","id":"6f6998e8-a629-412c-b964-2cb06af8e26b","lat":28.359553,"lon":-81.559772,"height":40,"thrill":3,"toddler":false,"dur":4,"ll":"A","peak":55,"peakSource":"estimate","sell":14,"pri":3,"shape":null,"actRatio":0.6},{"name":"Millennium Falcon: Smugglers Run","id":"34c4916b-989b-4ff1-a7e3-a6a846a3484f","lat":28.353889,"lon":-81.561689,"height":38,"thrill":1,"toddler":false,"dur":5,"ll":"B","peak":45,"peakSource":"estimate","sell":17,"pri":4,"shape":null,"actRatio":0.6},{"name":"Toy Story Mania","id":"20b5daa8-e1ea-436f-830c-2d7d18d929b5","lat":28.356404,"lon":-81.561894,"height":0,"thrill":0,"toddler":true,"dur":7,"ll":"B","peak":40,"peakSource":"estimate","sell":16,"pri":5,"shape":[null,null,null,null,null,null,null,null,0.424,0.675,0.955,0.979,0.908,0.901,1,0.933,0.904,0.84,0.649,0.327,0.273,null,null,null],"actRatio":0.52},{"name":"Alien Swirling Saucers","id":"d56506e2-6ad3-443a-8065-fea37987248d","lat":28.355385,"lon":-81.562379,"height":32,"thrill":1,"toddler":false,"dur":2,"ll":"B","peak":30,"peakSource":"estimate","sell":18,"pri":4,"shape":[null,null,null,null,null,null,null,null,0.561,0.783,1,0.949,0.886,0.917,0.881,0.819,0.702,0.67,0.629,0.342,null,null,null,null],"actRatio":0.8},{"name":"Star Tours","id":"3b290419-8ca2-44bc-a710-a6c83fca76ec","lat":28.355695,"lon":-81.558891,"height":40,"thrill":2,"toddler":false,"dur":7,"ll":"B","peak":25,"peakSource":"estimate","sell":19,"pri":3,"shape":null,"actRatio":0.6},{"name":"Disney Junior","id":"add7208f-98a9-4f9d-b1d2-c6f8624e3221","lat":28.357934,"lon":-81.561054,"height":0,"thrill":0,"toddler":true,"dur":15,"ll":"none","peak":5,"peakSource":"estimate","sell":null,"pri":1,"shape":null,"actRatio":0.6}]}}};
+</script>
+<script>
+{
+const M = window.MODEL, PN = {MK:'Magic Kingdom', HS:'Hollywood Studios', EP:'EPCOT'};
+const GATE = {MK:[28.4161,-81.5812], EP:[28.3753,-81.5494], HS:[28.3577,-81.5592]};
+const EE = {MK:/TRON|Seven|Space|Peter|Winnie|Under|small|Barnstormer|Dumbo|Mad Tea|Buzz|Speedway|Astro|PeopleMover/, EP:/Guardians|Frozen|Remy|Test Track|Soarin|Spaceship/, HS:/Slinky|Alien|Toy Story|Rise|Smugglers|Runaway|Tower|Rock/};
+const DAY = n => { const x = new Date(); x.setDate(x.getDate() + n); return x.toLocaleDateString('en-CA'); };
+const DEF = {
+  kidH:48, todH:34, swap:true, payers:3, tval:100, checkin:DAY(-1), day:0, mode:'multi', omode:'pays', premierParks:{MK:true,HS:false,EP:false}, view:'parks', hopper:true, hopCost:95,
+  days:[{date:DAY(0),park:'MK',start:'08:30',end:'20:30',open:'09:00',lunch:'12:00',rest:false,crowd:1,on:true},
+        {date:DAY(1),park:'EP',start:'08:30',end:'19:30',open:'09:00',lunch:'12:00',rest:false,crowd:1,on:true},
+        {date:DAY(2),park:'HS',start:'08:30',end:'13:30',open:'09:00',lunch:'',rest:false,crowd:1,on:true}],
+  price:{MK:{multi:42,premier:429},HS:{multi:37,premier:349},EP:{multi:32,premier:249}},
+  single:{'TRON Lightcycle / Run':24,'Seven Dwarfs Mine Train':18,'Guardians of the Galaxy: Cosmic Rewind':22,'Star Wars: Rise of the Resistance':25},
+  pri:{}, live:{done:{},down:{},wait:{}}
+};
+let S;
+try { S = Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem('parkhelper')||'{}')); } catch { S = structuredClone(DEF); }
+if (window.claude?.hot?.data?.S) S = window.claude.hot.data.S;
+const save = () => { try { localStorage.setItem('parkhelper', JSON.stringify(S)); } catch {} };
+window.claude?.hot?.snapshot?.(() => ({S}));
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hm = s => { const [h,m] = s.split(':').map(Number); return h*60+m; };
+const fmt = t => { t = Math.round(t); let h = Math.floor(t/60), m = t%60; const ap = h>=12?'pm':'am'; h = h%12||12; return h+':'+String(m).padStart(2,'0')+ap; };
+const pri = r => S.pri[r.name] ?? r.pri;
+const rng = seed => () => (seed = (seed*16807) % 2147483647) / 2147483647;
+
+function dist(a, b) { const R=6371000, toR=x=>x*Math.PI/180, dl=toR(b[0]-a[0]), dn=toR(b[1]-a[1]);
+  const h = Math.sin(dl/2)**2 + Math.cos(toR(a[0]))*Math.cos(toR(b[0]))*Math.sin(dn/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
+const walk = (a, b) => 2 + dist(a, b) * 1.3 / 60; // stroller pace ~60 m/min, paths ~30% longer than straight line
+
+function shapeAt(arr, t) { // arr: 24 hourly values (value = mid-hour); returns fraction of daily peak
+  const x = t/60 - 0.5, h = Math.floor(x), f = x - h, g = i => arr[i] ?? (i < 12 ? 0.15 : 0.2);
+  return g(h)*(1-f) + g(h+1)*f;
+}
+function cf(day) {
+  const dt = new Date(day.date + 'T12:00'), wd = dt.getDay(), c = M.crowd?.[day.park];
+  if (!c) return day.crowd || 1;
+  const pd = new Date(dt.getFullYear(), 1, 1); while (pd.getDay() !== 1) pd.setDate(pd.getDate() + 1); pd.setDate(pd.getDate() + 14); // Presidents' Day
+  const pres = wd === 5 && (pd - dt) / 864e5 > 2.5 && (pd - dt) / 864e5 < 3.5 ? c.presFriVsFri : 1;
+  return (day.crowd || 1) * c.dow[wd] / ((c.dow[2] + c.dow[3] + c.dow[4]) / 3) * pres; // vs a typical Feb Tue-Thu, which the peak estimates assume
+}
+function wait(r, t, day, park) { // expected real wait in minutes
+  if (S.live.down[r.name] && day.live) return Infinity;
+  const o = day.live && S.live.wait[r.name], ratio = Math.min(0.85, Math.max(0.55, r.actRatio));
+  if (o !== undefined && o !== '' && o !== null && Math.abs(t - day.now) < 30) return Math.max(3, +o * ratio);
+  let sh = shapeAt(r.shape || M.parks[park].shape, t);
+  if (t < hm(day.open) + 30) sh = Math.min(sh, r.ll === 'single' ? 0.4 : 0.15); // Early Entry / rope drop
+  const posted = r.peak * sh * cf(day) * liveF(r, day, park);
+  return Math.max(3, posted * Math.min(0.85, Math.max(0.55, r.actRatio)));
+}
+// a live reading tells us how today compares with the model; carry that ratio through the rest of the day
+function liveF(r, day, park) { const o = day.live && S.live.wait[r.name]; if (o === undefined || o === '' || o === null || day.now == null) return 1;
+  const m = r.peak * shapeAt(r.shape || M.parks[park].shape, day.now) * cf(day); return Math.min(2, Math.max(0.5, (+o + 5) / (m + 5))); }
+const posted = (r, t, day, park) => { const o = day.live && S.live.wait[r.name]; if (o !== undefined && o !== '' && o !== null && Math.abs(t - day.now) < 30) return +o;
+  return Math.max(5, Math.round(r.peak * shapeAt(r.shape || M.parks[park].shape, t) * cf(day) * liveF(r, day, park) / 5) * 5); };
+
+function eligible(park) { return M.parks[park].rides.filter(r => pri(r) > 0 && r.height <= S.kidH && r.lat); }
+function switchCost(r) { return (r.height > S.todH && S.swap) ? r.dur + 6 : 0; }
+
+function advancePicks(park, day, mode) { // returns held Lightning Lanes [{r, s, e, kind}]
+  if (mode !== 'multi' || day.maxPicks === 0) return [];
+  const rs = eligible(park), t0 = hm(day.open), t1 = hm(day.end);
+  const gain = r => (wait(r, t0 + 240, day, park) - 8) * pri(r)**2;
+  let singles = day.noSingle ? [] : rs.filter(r => r.ll === 'single' && pri(r) >= 3 && wait(r, t0 + 240, day, park) > 25).sort((a, b) => b.peak - a.peak);
+  if (singles.length > 1 && hm(day.start) < t0) singles = singles.slice(0, -1); // rope-drop the other headliner during Early Entry
+  let multi = rs.filter(r => ['multi','A','B'].includes(r.ll)).sort((a, b) => gain(b) - gain(a));
+  let picks;
+  if (park === 'MK') picks = multi.slice(0, 3);
+  else { const A = multi.filter(r => r.ll === 'A').slice(0, 1), B = multi.filter(r => r.ll === 'B').slice(0, 2); picks = [...A, ...B].sort((a, b) => gain(b) - gain(a)); }
+  if (day.maxPicks) picks = picks.slice(0, day.maxPicks);
+  const all = [...singles.map(r => ({r, kind:'single'})), ...picks.map(r => ({r, kind:'multi'}))];
+  const span = Math.max(60, t1 - t0 - 90), step = Math.min(80, span / Math.max(1, all.length));
+  return all.map((x, i) => { const s = Math.round((t0 + 60 + i*step)/5)*5; return {...x, s, e: s + 60}; }).filter(x => x.s < t1 - 30);
+}
+
+function simulate(day, mode, seed, from) {
+  if (day.noPremier && mode === 'premier') mode = 'standby';
+  const park = day.park, rs = eligible(park), rand = rng(seed || 1);
+  const t0 = from?.t ?? hm(day.start), tEnd = hm(day.end), open = hm(day.open);
+  let t = t0, pos = from?.pos || GATE[park];
+  const done = {...(from?.done || day.prior || {})}, log = [];
+  let held = from ? [] : advancePicks(park, day, mode), usedMulti = 0, val = 0, inLine = 0, rides = 0, saved = 0;
+  const brks = [];
+  if (day.lunch) brks.push({s: hm(day.lunch), len: 40, what: 'Lunch (mobile order)', d: false});
+  if (day.rest) brks.push({s: 13*60+30, len: 150, what: 'Rest break at your hotel', d: false, hotel: true});
+  for (const b of brks) if (b.s < t) b.d = true;
+  const premierUsed = {};
+  const isLL = r => r.ll !== 'none';
+  for (let guard = 0; guard < 200 && t < tEnd - 5; guard++) {
+    const br = brks.find(b => !b.d && t >= b.s - 10);
+    if (br) { br.d = true; log.push({t, end: t + br.len, kind: 'br', name: br.what}); t += br.len; if (br.hotel) pos = GATE[park]; continue; }
+    const nextBreak = Math.min(...brks.filter(b => !b.d).map(b => b.s), tEnd);
+    // 1) a held Lightning Lane whose window is open
+    const h = held.filter(x => !done[x.r.name] || true).find(x => t + walk(pos, [x.r.lat, x.r.lon]) >= x.s && t + walk(pos, [x.r.lat, x.r.lon]) <= x.e);
+    if (h) {
+      const w = walk(pos, [h.r.lat, h.r.lon]), cost = w + 8 + h.r.dur + switchCost(h.r);
+      log.push({t: t + w, end: t + cost, kind: 'll', name: h.r.name, wait: 8, sw: switchCost(h.r) > 0, how: h.kind === 'single' ? 'Single Pass' : 'Multi Pass'});
+      val += pri(h.r)**2 * (done[h.r.name] ? 0.35 : 1) * (switchCost(h.r) ? 1.1 : 1); done[h.r.name] = (done[h.r.name]||0) + 1; rides++; inLine += 8; saved += Math.max(0, wait(h.r, t + w, day, park) - 8);
+      t += cost; pos = [h.r.lat, h.r.lon]; held = held.filter(x => x !== h);
+      if (h.kind === 'multi' && mode === 'multi') { // rolling refill
+        usedMulti++;
+        const delay = Math.min(200, Math.max(20, (t - open) * 0.45));
+        const cand = rs.filter(r => ['multi','A','B'].includes(r.ll) && !done[r.name] && !held.some(x => x.r === r) && r.sell && t + delay < r.sell * 60)
+          .sort((a, b) => (wait(b, t + delay, day, park) * pri(b)**2) - (wait(a, t + delay, day, park) * pri(a)**2));
+        if (cand[0] && wait(cand[0], t + delay, day, park) > 15) { const s = Math.round((t + delay)/5)*5; held.push({r: cand[0], s, e: s + 60, kind: 'multi', refill: true}); }
+      }
+      continue;
+    }
+    // 2) best ride now
+    const nextHeld = held.filter(x => x.s > t).sort((a, b) => a.e - b.e)[0];
+    let best = null;
+    for (const r of rs) {
+      if (held.some(x => x.r === r) || (done[r.name] || 0) >= 2) continue;
+      if (t < open && !EE[park].test(r.name)) continue;
+      const w = walk(pos, [r.lat, r.lon]), arrive = t + w;
+      const prem = mode === 'premier' && isLL(r) && !premierUsed[r.name] && t >= open;
+      const q = prem ? 8 : wait(r, arrive, day, park);
+      if (!isFinite(q)) continue;
+      const cost = w + q + r.dur + switchCost(r), fin = t + cost;
+      if (fin > tEnd || fin > nextBreak + 15) continue;
+      if (nextHeld && fin + walk([r.lat, r.lon], [nextHeld.r.lat, nextHeld.r.lon]) > nextHeld.e) continue;
+      const v = pri(r)**2 * (done[r.name] ? (r.thrill >= 2 ? 0.3 : 0.05) : 1) * (switchCost(r) ? 1.1 : 1);
+      const sc = v / cost * (seed === 1 ? 1 : 0.75 + rand()*0.5);
+      if (!best || sc > best.sc) best = {r, w, q, cost, v, sc, prem};
+    }
+    if (!best) { const nx = Math.min(nextHeld ? nextHeld.s - 5 : Infinity, nextBreak - 10, t + 15); t = Math.max(t + 5, nx); continue; }
+    const r = best.r;
+    log.push({t: t + best.w, end: t + best.cost, kind: best.prem ? 'pp' : 'sb', name: r.name, wait: best.q, sw: switchCost(r) > 0, post: posted(r, t + best.w, day, park), how: best.prem ? 'Premier' : 'Standby'});
+    if (best.prem) { premierUsed[r.name] = 1; saved += Math.max(0, wait(r, t + best.w, day, park) - 8); }
+    val += best.v; done[r.name] = (done[r.name]||0) + 1; rides++; inLine += best.q; t += best.cost; pos = [r.lat, r.lon];
+  }
+  const ppl = S.payers, pr = S.price[park];
+  const cost = day.noCost ? 0 : mode === 'premier' ? premPrice(park, day) * ppl : mode === 'multi' ? (pr.multi + advancePicks(park, day, 'multi').filter(x => x.kind === 'single').reduce((s, x) => s + (S.single[x.r.name] || 20), 0)) * ppl : 0;
+  const unique = Object.keys(done).length;
+  const fresh = Object.keys(done).filter(k => !(day.prior||{})[k] && !(from?.done||{})[k]);
+  return {log, val, done, fresh, inLine: Math.round(inLine), saved: Math.round(saved), rides, unique, cost, held: from ? [] : advancePicks(park, day, mode), missed: rs.filter(r => !done[r.name] && pri(r) >= 4).map(r => r.name)};
+}
+function best(day, mode, from, n = 120) { let b = null; for (let s = 1; s <= n; s++) { const r = simulate(day, mode, s * 7919, from); if (!b || r.val > b.val) b = r; } return b; }
+
+const TRAVEL = {MKEP:[40,'monorail via the Ticket and Transportation Center'], EPMK:[40,'monorail via the Ticket and Transportation Center'], MKHS:[50,'bus'], HSMK:[50,'bus'], EPHS:[30,'Skyliner or walking path'], HSEP:[30,'Skyliner or walking path']};
+const hhmm = t => String(Math.floor(t/60)).padStart(2,'0') + ':' + String(Math.round(t%60)).padStart(2,'0');
+function segsOf(day, park, hop) { // hop: {to, at}
+  if (!hop) return [{...day, park}];
+  const h = hm(hop.at), [tr] = TRAVEL[park + hop.to], l = day.lunch ? hm(day.lunch) : -1;
+  return [{...day, park, end: hop.at, lunch: l >= 0 && l < h ? day.lunch : ''},
+          {...day, park: hop.to, start: hhmm(h + tr), open: hhmm(Math.max(h + tr, hm(day.open))), lunch: l >= h ? hhmm(Math.max(l, h + tr)) : '', maxPicks: 2, noSingle: true, noPremier: true, noCost: true, rest: false}];
+}
+const premPrice = (park, day) => Math.round(S.price[park].premier * (0.6 + 0.4 * cf({...day, park})) / 5) * 5; // Disney prices Premier higher on busier dates
+const priorFor = park => Object.fromEntries(eligible(park).filter(r => pri(r) >= 3).map(r => [r.name, 1]));
+function runDay(day, park, hop, mode, seen, n) { // seen: parks visited on earlier days
+  const sg = segsOf(day, park, hop), res = sg.map((x, j) => { let m = mode, y = x;
+    if (mode.startsWith('pp:')) { const pp = mode.slice(3).split(','), ppDay = sg.some(z => pp.includes(z.park));
+      m = pp.includes(x.park) ? 'premier' : 'multi';
+      if (pp.includes(x.park)) y = {...x, noPremier: false, noCost: false}; // Premier wherever that park falls in the day
+      else if (j === 1 && ppDay) y = {...x, noCost: false}; // afternoon park after a Premier morning needs its own Multi Pass
+    }
+    return best({...y, prior: seen.has(x.park) ? priorFor(x.park) : null}, m, null, n); });
+  if (!hop) return {...res[0], segs: sg};
+  const [a, b] = res, [tr, how] = TRAVEL[park + hop.to];
+  const log = [...a.log, {t: hm(hop.at), end: hm(hop.at) + tr, kind: 'br', name: 'Hop to ' + PN[hop.to] + ' (' + how + ')'}, ...b.log];
+  const sum = k => a[k] + b[k];
+  return {log, val: sum('val'), inLine: sum('inLine'), saved: sum('saved'), rides: sum('rides'), unique: sum('unique'), cost: sum('cost'), held: [...a.held, ...b.held], fresh: [...a.fresh, ...b.fresh], missed: [...a.missed, ...b.missed], segs: sg};
+}
+const cache = {};
+const plan = (d, m) => cache[d + m] ??= (() => { const seen = new Set(); S.days.slice(0, d).filter(x => x.on).forEach(x => { seen.add(x.park); if (x.hop) seen.add(x.hop.to); }); const day = S.days[d]; return runDay(day, day.park, day.hop, m, seen); })();
+function rerun() { for (const k in cache) delete cache[k]; save(); render(); }
+
+function tlHTML(log) {
+  const tag = {ll:['t-ll','Lightning Lane'], sb:['t-sb','Standby'], br:['t-br','Break'], pp:['t-pp','Premier']};
+  return log.map(e => { const [c, l] = tag[e.kind];
+    const sub = e.kind === 'br' ? `until ${fmt(e.end)}` : `${e.how}${e.kind==='sb' ? `: about ${Math.round(e.wait)} min real wait (posted ~${e.post})` : ''}${e.sw ? ' · Rider Switch: kid rides twice' : ''}`;
+    return `<div class="ev"><time>${fmt(e.t)}</time><div><b>${esc(e.name)}</b><small>${esc(sub)}</small></div><span class="tag ${c}">${l}</span></div>`; }).join('');
+}
+
+function render() {
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.view));
+  ['parks','plan','book','tweak','live'].forEach(v => $('v-' + v).classList.toggle('hide', v !== S.view));
+  if (S.view === 'parks') renderParks(); if (S.view === 'plan') renderPlan(); if (S.view === 'book') renderBook(); if (S.view === 'tweak') renderTweak(); if (S.view === 'live') renderLive();
+}
+const dlab = d => new Date(d.date + 'T12:00').toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'});
+const SH = {MK:'MK', HS:'Studios', EP:'EPCOT'};
+function optimize(mode) {
+  const days = S.days.map((d, i) => ({d, i})).filter(x => x.d.on), P = ['MK','HS','EP'], memo = {};
+  const opts = d => { const o = P.map(p => ({park: p}));
+    if (S.hopper) for (const a of P) for (const b of P) if (a !== b) for (const at of ['12:30','15:30']) { const h = hm(at);
+      if (h < hm(d.open) + 90 || h + TRAVEL[a + b][0] + 90 > hm(d.end)) continue; o.push({park: a, hop: {to: b, at}}); }
+    if (mode !== 'pays' && mode !== 'force') return o.map(x => ({...x, m: mode}));
+    const out = []; for (const x of o) { const pp = [x.park, x.hop?.to].filter(p => p && S.premierParks[p]);
+      const subs = pp.length === 2 ? [[pp[0]], [pp[1]], pp] : pp.length ? [pp] : [];
+      if (mode === 'pays') { out.push({...x, m: 'multi'}); subs.forEach(q => out.push({...x, m: 'pp:' + q, pp: q.join()})); }
+      else out.push(pp.length ? {...x, m: 'pp:' + pp, pp: pp.join()} : {...x, m: 'multi'}); }
+    return out; };
+  const run = (i, o, seen) => { const rel = [o.park, o.hop?.to].filter(p => p && seen.has(p)).join('');
+    return memo[i + o.park + (o.hop ? o.hop.to + o.hop.at : '') + o.m + '|' + rel] ??= runDay(S.days[i], o.park, o.hop, o.m, seen, 20); };
+  const must = P.flatMap(p => eligible(p).filter(r => pri(r) >= 5).map(r => r.name)), out = [];
+  const rec = (k, seen, acc) => {
+    if (k === days.length) { const cov = new Set(acc.flatMap(x => x.r.fresh)), miss = must.filter(n => !cov.has(n)), hop = acc.some(x => x.o.hop);
+      const val = acc.reduce((s, x) => s + x.r.val, 0);
+      out.push({acc, val, score: val - miss.length * 40, miss, inLine: acc.reduce((s, x) => s + x.r.inLine, 0), rides: cov.size,
+        cost: acc.reduce((s, x) => s + x.r.cost, 0) + (hop ? S.hopCost * S.payers : 0)}); return; }
+    const {d, i} = days[k];
+    for (const o of opts(d)) { const s2 = new Set(seen); s2.add(o.park); if (o.hop) s2.add(o.hop.to); rec(k + 1, s2, [...acc, {i, o, r: run(i, o, seen)}]); }
+  };
+  rec(0, new Set(), []);
+  // money -> ride points: $ per hour (your setting) and the average points an hour in the park earns
+  const hrs = days.reduce((s, {d}) => s + (hm(d.end) - hm(d.start)) / 60, 0), k = out.reduce((s, c) => s + c.val, 0) / out.length / hrs;
+  for (const c of out) c.score -= c.cost / S.tval * k;
+  out.sort((a, b) => b.score - a.score);
+  for (const c of out) c.rel = c.score / out[0].score;
+  return {top: out.slice(0, 6), n: out.length};
+}
+function renderParks() {
+  document.querySelectorAll('#modes2 button').forEach(b => b.setAttribute('aria-pressed', b.dataset.om === S.omode));
+  $('hopper2').checked = S.hopper;
+  const on = S.days.filter(d => d.on), heatC = v => `background:hsl(${Math.max(0, Math.min(120, (1.25 - v) * 240))} 70% 45% / .35)`;
+  $('heat').innerHTML = '<tr><th></th>' + on.map(d => `<th>${esc(dlab(d))}</th>`).join('') + '</tr>' + ['MK','HS','EP'].map(p => '<tr><th>' + PN[p] + '</th>' + on.map(d => { const v = cf({...d, park: p}); return `<td style="${heatC(v)}">${v.toFixed(2)}×</td>`; }).join('') + '</tr>').join('');
+  const key = 'opt' + S.omode;
+  if (!cache[key]) { $('combos').innerHTML = '<p class="note">Testing every combination of parks and hops…</p>'; setTimeout(() => { cache[key] = optimize(S.omode); if (S.view === 'parks') renderParks(); }, 30); return; }
+  const {top, n} = cache[key], mx = top[0]?.val || 1;
+  $('combos').innerHTML = `<p class="note" style="margin-top:0">${n} combinations tested. Best first.</p>` + top.map((c, k) => `<div class="combo${k ? '' : ' top'}">
+    <div class="row" style="justify-content:space-between"><h3>${k ? 'Option ' + (k + 1) : 'Best plan'}</h3><button class="small" data-apply="${k}">Use this plan</button></div>
+    <div class="days2">${c.acc.map(x => `<span><b>${esc(dlab(S.days[x.i]).split(',')[0])}</b> ${SH[x.o.park]}${x.o.hop ? ' → ' + SH[x.o.hop.to] + ' at ' + fmt(hm(x.o.hop.at)) : ''}${x.o.pp ? ' <span class="tag t-pp">Premier' + (x.o.hop ? ' at ' + x.o.pp.split(',').map(p => SH[p]).join(' + ') : '') + '</span>' : ''}</span>`).join('')}</div>
+    <div class="bars"><div class="b"><span>Overall score</span><i class="c" style="width:${Math.max(0, c.rel) * 100}%"></i><span>${Math.round(c.rel * 100)}%</span></div></div>
+    <div class="nums"><span><b>${c.rides}</b> different rides</span><span><b>${(c.inLine / 60).toFixed(1)} h</b> in line</span><span><b>$${c.cost.toLocaleString()}</b> passes${c.acc.some(x => x.o.hop) ? ' + hopper' : ''}</span><span>${c.miss.length ? 'Misses must-do: <b>' + esc(c.miss.join(', ')) + '</b>' : 'All must-dos covered'}</span></div></div>`).join('');
+}
+function renderPlan() {
+  const on = S.days.map((d, i) => ({d, i})).filter(x => x.d.on);
+  if (!S.days[S.day].on) S.day = on[0]?.i ?? 0;
+  $('days').innerHTML = on.map(({d, i}) => { const dt = new Date(d.date + 'T12:00'); return `<button class="day" data-d="${i}" aria-pressed="${i === S.day}"><b>${esc(PN[d.park])}${d.hop ? ' → ' + esc(PN[d.hop.to]) : ''}</b><span>${dt.toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'})} · ${fmt(hm(d.start))} to ${fmt(hm(d.end))}</span></button>`; }).join('');
+  document.querySelectorAll('#modes button,#modes2 button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === S.mode));
+  const p = plan(S.day, S.mode), day = S.days[S.day];
+  $('stats').innerHTML = [[p.unique, 'different rides'], [p.rides, 'total rides incl. repeats'], [Math.round(p.inLine/60*10)/10 + ' h', 'standing in line'], ['$' + p.cost.toLocaleString(), 'pass cost, ' + S.payers + ' people']]
+    .map(([a, b]) => `<div class="stat"><b>${a}</b><span>${b}</span></div>`).join('');
+  $('tl').innerHTML = tlHTML(p.log) + (p.missed.length ? `<div class="ev"><time></time><div><b>Missed must-dos</b><small>${esc(p.missed.join(', '))}</small></div></div>` : '');
+  const R = ['standby','multi','premier'].map(m => ({m, p: plan(S.day, m)})), mx = Math.max(...R.map(x => x.p.inLine), 1), mv = Math.max(...R.map(x => x.p.val), 1);
+  const lab = {standby:'Standby only', multi:'Multi + Single', premier:'Premier'};
+  const ms = Math.max(...R.map(x => x.p.saved), 1);
+  $('cmp').innerHTML = '<p class="note" style="margin:10px 0 2px">Line time skipped with Lightning Lanes</p>' + R.map(x => `<div class="b"><span>${lab[x.m]}</span><i style="width:${x.p.saved/ms*100}%"></i><span>${(x.p.saved/60).toFixed(1)} h</span></div>`).join('')
+    + '<p class="note" style="margin:10px 0 2px">Ride value (priority-weighted)</p>' + R.map(x => `<div class="b"><span>${lab[x.m]}</span><i class="c" style="width:${x.p.val/mv*100}%"></i><span>${Math.round(x.p.val/mv*100)}%</span></div>`).join('');
+  const mu = R[1].p, pp = R[2].p, extra = pp.cost - mu.cost, saved = (pp.saved - mu.saved) / 60;
+  const perHr = saved > 0.1 ? Math.round(extra / saved) : null;
+  $('verdict').innerHTML = `<p class="verdict">Premier costs <b>$${extra.toLocaleString()}</b> more than Multi + Single, skips about <b>${saved.toFixed(1)} h</b> more line time and adds <b>${pp.unique - mu.unique}</b> different rides (${pp.rides - mu.rides} incl. repeats). ${perHr ? `That's <b>$${perHr}/hour</b> saved: ${perHr <= S.tval ? 'worth it at your $' + S.tval + '/hour.' : 'not worth it at your $' + S.tval + '/hour.'}` : 'It saves almost no time on this day.'}</p>`;
+  $('src').textContent = `Model built ${new Date(M.built).toLocaleDateString()}. ${M.liveDays ? M.liveDays + ' weekdays of live logs blended in.' : 'Live log just started; peak waits are estimates until ~5 weekdays are logged.'} Hour-by-hour shape: February Tue-Thu 2016-2020. Real wait = 55-85% of posted, by ride. Crowd level for this park and weekday: ${cf(day).toFixed(2)}× a typical February Tue-Thu (weekday patterns 2016-2020, incl. the Friday before Presidents' Day). Walking: GPS ride locations at stroller pace.`;
+}
+function renderBook() {
+  $('checkin').value = S.checkin;
+  const ci = new Date(S.checkin + 'T07:00'), open = new Date(ci - 7*864e5);
+  const ds = S.days.map((d, i) => ({d, i})).filter(x => x.d.on);
+  const first = `<div class="panel"><h3>${open.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'})}, 7:00 am Eastern</h3><p>Your booking window opens: 7 days before check-in, for your whole stay. Be logged in to My Disney Experience at 6:55 with everyone linked, and buy in this order:</p><ol class="check"><li>Premier Pass for any day you decide on (it can sell out on busy dates).</li><li>Single Passes listed below.</li><li>Multi Pass for each day, then the 3 picks below, earliest-selling first.</li></ol><p class="note">7 days before check-in and 3 picks per day follow 2026 reporting; confirm in the app.</p></div>`;
+  $('book').innerHTML = first + ds.map(({d, i}) => {
+    const p = plan(i, 'multi'), R = plan(i, 'premier'), extra = R.cost - p.cost, saved = (R.saved - p.saved)/60, perHr = saved > 0.1 ? extra / saved : Infinity;
+    const dt = new Date(d.date + 'T12:00').toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'});
+    const rec = (d.pp !== undefined && d.pp !== null ? true : d.pp === null ? false : perHr <= S.tval) ? `<b>Premier Pass</b> ($${R.cost.toLocaleString()})` : `<b>Multi Pass</b> + Single Passes ($${p.cost.toLocaleString()})`;
+    return `<div class="panel"><h3>${dt}: ${esc(PN[d.park])}${d.hop ? ' then ' + esc(PN[d.hop.to]) + ' from ' + fmt(hm(d.hop.at)) : ''}</h3><p>Recommended: ${rec}</p><ol class="check">${p.held.map(x => `<li><b>${esc(x.r.name)}</b>: ${x.kind === 'single' ? 'Single Pass' : 'Multi Pass'}, aim for ${fmt(x.s)} to ${fmt(x.e)}</li>`).join('')}</ol><p class="note">On the day: after your first Multi Pass ride, immediately book the next one in the app. Be at the gate for Early Entry at ${fmt(hm(d.start))} and follow the first rides in the day plan; waits are lowest now.</p></div>`;
+  }).join('');
+}
+function renderTweak() {
+  ['kidH','todH','payers','tval','hopCost'].forEach(k => $(k).value = S[k]); $('swap').checked = S.swap; $('hopper').checked = S.hopper;
+  $('dayset').innerHTML = S.days.map((d, i) => `<div style="padding:8px 0;border-top:1px solid var(--line)"><label><input type="checkbox" data-dk="on" data-i="${i}" ${d.on ? 'checked' : ''}> ${new Date(d.date + 'T12:00').toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'})}</label>
+    <div class="row"><input type="date" data-dk="date" data-i="${i}" value="${d.date}" aria-label="Date"><select data-dk="park" data-i="${i}" aria-label="Park">${Object.entries(PN).map(([k, v]) => `<option value="${k}" ${k === d.park ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    <label>Arrive <input type="time" data-dk="start" data-i="${i}" value="${d.start}"></label><label>Leave <input type="time" data-dk="end" data-i="${i}" value="${d.end}"></label>
+    <label>Opens <input type="time" data-dk="open" data-i="${i}" value="${d.open}"></label><label>Lunch <input type="time" data-dk="lunch" data-i="${i}" value="${d.lunch}"></label>
+    <label>Hop to <select data-dk="hopto" data-i="${i}"><option value="">No hop</option>${Object.entries(PN).filter(([k]) => k !== d.park).map(([k, v]) => `<option value="${k}" ${d.hop?.to === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label><label>at <input type="time" data-dk="hopat" data-i="${i}" value="${d.hop?.at || '15:30'}"></label>
+    <label>Extra crowd adjust × <input type="number" step="0.05" data-dk="crowd" data-i="${i}" value="${d.crowd}"></label><label><input type="checkbox" data-dk="rest" data-i="${i}" ${d.rest ? 'checked' : ''}> Midday hotel break</label></div></div>`).join('');
+  $('ppset').innerHTML = Object.entries(PN).map(([k, v]) => `<label><input type="checkbox" data-ppk="${k}" ${S.premierParks[k] ? 'checked' : ''}> ${v}</label>`).join('');
+  $('prices').innerHTML = Object.entries(S.price).map(([k, v]) => `<div class="row" style="margin:6px 0"><b style="width:9em">${PN[k]}</b><label>Multi $<input type="number" data-pk="${k}" data-pt="multi" value="${v.multi}"></label><label>Premier $<input type="number" data-pk="${k}" data-pt="premier" value="${v.premier}"></label></div>`).join('')
+    + Object.entries(S.single).map(([k, v]) => `<div class="row" style="margin:6px 0"><label>${esc(k)} Single $<input type="number" data-sk="${esc(k)}" value="${v}"></label></div>`).join('');
+  $('pris').innerHTML = ['MK','HS','EP'].map(pk => `<div class="panel"><h3>${PN[pk]}</h3>${M.parks[pk].rides.map(r => `<div class="pri"><div><b>${esc(r.name)}</b><small>${r.height ? r.height + '" min' : 'any height'}${r.height > S.todH ? ' · Rider Switch' : ' · toddler can ride'} · ${r.ll === 'single' ? 'Single Pass' : r.ll === 'none' ? 'no Lightning Lane' : 'Multi Pass' + (r.ll === 'A' || r.ll === 'B' ? ' tier ' + r.ll : '')}</small></div><input type="range" min="0" max="5" step="1" value="${pri(r)}" data-r="${esc(r.name)}" aria-label="${esc(r.name)} priority"><span>${pri(r)}</span></div>`).join('')}</div>`).join('');
+}
+// in-park
+function liveDayIdx() { const pk = $('lpark').value; const i = S.days.findIndex(d => d.park === pk || d.hop?.to === pk); return i < 0 ? 0 : i; }
+function renderLive() {
+  const pk = $('lpark').value; if (!$('lnow').value) { const n = new Date(); $('lnow').value = String(n.getHours()).padStart(2,'0') + ':' + String(n.getMinutes()).padStart(2,'0'); }
+  const rs = M.parks[pk].rides;
+  $('ltab').innerHTML = '<tr><th>Ride</th><th>Done</th><th>Down</th><th>Posted wait</th></tr>' + rs.map(r => `<tr><td>${esc(r.name)}</td><td><input type="checkbox" data-lk="done" data-r="${esc(r.name)}" ${S.live.done[r.name] ? 'checked' : ''} aria-label="Done"></td><td><input type="checkbox" data-lk="down" data-r="${esc(r.name)}" ${S.live.down[r.name] ? 'checked' : ''} aria-label="Down"></td><td><input type="number" data-lk="wait" data-r="${esc(r.name)}" value="${S.live.wait[r.name] ?? ''}" aria-label="Posted wait"></td></tr>`).join('');
+  const d = {...S.days[liveDayIdx()], park: pk, live: true, now: hm($('lnow').value)};
+  const done = {}; for (const k in S.live.done) if (S.live.done[k]) done[k] = 1;
+  const t = hm($('lnow').value), p = best(d, S.mode === 'multi' ? 'standby' : S.mode, {t, done});
+  $('ltl').innerHTML = tlHTML(p.log) || '<div class="ev"><div></div><div>Nothing fits before your leave time.</div></div>';
+}
+async function fetchLive() {
+  const ids = {MK:'75ea578a-adc8-4116-a54d-dccb60765ef9', EP:'47f90d2c-e191-4239-a466-5892ef59a88b', HS:'288747d1-8b4f-4a64-867e-ea7c9b27bad8'}, pk = $('lpark').value;
+  $('lstatus').textContent = 'Loading live waits…';
+  try {
+    const j = await (await fetch(`https://api.themeparks.wiki/v1/entity/${ids[pk]}/live`)).json();
+    let n = 0;
+    for (const r of M.parks[pk].rides) { const e = j.liveData.find(x => x.id === r.id); if (!e) continue;
+      S.live.down[r.name] = e.status !== 'OPERATING'; if (e.queue?.STANDBY?.waitTime != null) { S.live.wait[r.name] = e.queue.STANDBY.waitTime; n++; } }
+    $('lstatus').textContent = `Live waits loaded for ${n} rides at ${new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'})}.`; save(); renderLive();
+  } catch { $('lstatus').textContent = "Couldn't reach the live wait feed (no signal?). Type posted waits from the Disney app into the table."; }
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.v) { S.view = b.dataset.v; save(); render(); }
+  else if (b.dataset.d) { S.day = +b.dataset.d; save(); render(); }
+  else if (b.dataset.om) { S.omode = b.dataset.om; save(); render(); }
+  else if (b.dataset.m) { S.mode = b.dataset.m; save(); render(); }
+  else if (b.id === 'reset') { S = structuredClone(DEF); S.view = 'tweak'; rerun(); }
+  else if (b.id === 'lfetch') fetchLive();
+  else if (b.dataset.apply) { const c = cache['opt' + S.omode].top[+b.dataset.apply]; c.acc.forEach(x => { S.days[x.i].park = x.o.park; S.days[x.i].hop = x.o.hop || null; S.days[x.i].pp = x.o.pp || null; }); S.view = 'plan'; S.day = c.acc[0].i; rerun(); }
+});
+document.addEventListener('input', e => {
+  const el = e.target, v = el.type === 'checkbox' ? el.checked : el.value;
+  if (el.dataset.r && el.type === 'range') { S.pri[el.dataset.r] = +v; el.nextElementSibling.textContent = v; for (const k in cache) delete cache[k]; save(); return; }
+  if (['kidH','todH','payers','tval','hopCost'].includes(el.id)) S[el.id] = +v;
+  else if (el.id === 'hopper' || el.id === 'hopper2') { S.hopper = v; rerun(); return; }
+  else if (el.id === 'swap') S.swap = v;
+  else if (el.id === 'checkin') S.checkin = v;
+  else if (el.dataset.dk) { const d = S.days[+el.dataset.i], k = el.dataset.dk; if (["park","hopto","hopat","date"].includes(k)) delete d.pp;
+    if (k === 'hopto') d.hop = v ? {to: v, at: d.hop?.at || '15:30'} : null; else if (k === 'hopat') { if (d.hop) d.hop.at = v; } else d[k] = k === 'crowd' ? +v : v; }
+  else if (el.dataset.ppk) { S.premierParks[el.dataset.ppk] = v; rerun(); return; }
+  else if (el.dataset.pk) S.price[el.dataset.pk][el.dataset.pt] = +v;
+  else if (el.dataset.sk) S.single[el.dataset.sk] = +v;
+  else if (el.dataset.lk) { const k = el.dataset.lk; S.live[k][el.dataset.r] = k === 'wait' ? (v === '' ? undefined : +v) : v; save(); renderLive(); return; }
+  else if (el.id === 'lpark' || el.id === 'lnow') { renderLive(); return; }
+  else return;
+  for (const k in cache) delete cache[k]; save();
+  if (S.view === 'book') renderBook();
+});
+document.addEventListener('change', e => { if (e.target.id === 'lpark' || e.target.id === 'lnow') renderLive(); });
+S.view = 'live';
+render();
+
+(() => {
+  const iso = new Date().toLocaleDateString('en-CA');
+  const di = S.days.findIndex(d => d.date === iso);
+  if (di >= 0) { const d = S.days[di], now = new Date().getHours() * 60 + new Date().getMinutes();
+    $('lpark').value = d.hop && now >= hm(d.hop.at) ? d.hop.to : d.park; }
+  S.view = 'live'; render();
+  $('lnow').value = ''; fetchLive();
+  $('lpark').addEventListener('change', () => fetchLive());
+  setInterval(() => { if (document.visibilityState === 'visible') { $('lnow').value = ''; fetchLive(); } }, 5 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { $('lnow').value = ''; fetchLive(); } });
+})();
+}
+</script>
+</body>
+</html>
