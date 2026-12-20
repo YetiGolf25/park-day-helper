@@ -57,6 +57,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .bars i.c{background:var(--coral)}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
 .panel+.panel{margin-top:14px}
+.pick{padding:10px 0;border-top:1px solid var(--line)}.pick small{display:block;color:var(--mute);font-size:13px}
+.tiers{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tiers button{font:inherit;font-size:14px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;min-height:40px;cursor:pointer}
+.tiers button[aria-pressed=true]{border-color:transparent;color:#1b0b07}
+.tiers button[data-tier="5"][aria-pressed=true]{background:var(--coral)}.tiers button[data-tier="4"][aria-pressed=true]{background:var(--sun)}
+.tiers button[data-tier="3"][aria-pressed=true]{background:#7fd1c7}.tiers button[data-tier="2"][aria-pressed=true]{background:#b9c7cb}.tiers button[data-tier="0"][aria-pressed=true]{background:var(--mute);color:var(--bg)}
+.ev2{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px;align-items:center;margin:6px 0}.ev2 input[type=text]{width:100%}.ev2 input[type=number]{width:4.5em}
+#restoreTxt{width:100%;min-height:70px;font:13px/1.3 ui-monospace,monospace}
 .note{color:var(--mute);font-size:14px}
 .verdict{font-size:17px;margin:8px 0 0}
 label{font-size:14px;color:var(--mute)}
@@ -80,12 +88,28 @@ button.small{font:inherit;font-size:14px;font-weight:700;border:1px solid var(--
 <body>
 <header class="band"><div class="wrap">
   <h1>Park day helper</h1>
-  <p>Re-plans the rest of your Disney World park day from live waits. Set your dates, parks and family in Priorities &amp; settings; they stay on this phone.</p>
-  <nav id="tabs"><button data-v="parks" aria-pressed="true">Which park when</button><button data-v="plan">Day plans</button><button data-v="book">Booking checklist</button><button data-v="tweak">Priorities &amp; settings</button><button data-v="live">In the park</button></nav>
+  <p>Re-plans the rest of your Disney World park day from live waits. Start in Our picks: tier the rides together, then set dates and family in Priorities &amp; settings. Everything stays on this phone.</p>
+  <nav id="tabs"><button data-v="picks">Our picks</button><button data-v="parks" aria-pressed="true">Which park when</button><button data-v="plan">Day plans</button><button data-v="book">Booking checklist</button><button data-v="tweak">Priorities &amp; settings</button><button data-v="live">In the park</button></nav>
 </div></header>
 
 <main class="band"><div class="wrap">
-<section id="v-parks">
+<section id="v-picks" class="hide">
+  <h2>Our picks</h2>
+  <p class="note" style="margin-top:-6px">Tap a tier for each ride. Which park when, the day plans and the booking checklist all rerun from these. Your picks save on this device as you tap; use "Keep a copy" below to move them to another phone.</p>
+  <div class="seg" id="pickpark" style="margin:10px 0"><button data-pk2="MK">Magic Kingdom</button><button data-pk2="HS">Hollywood Studios</button><button data-pk2="EP">EPCOT</button></div>
+  <div class="panel" style="margin-top:8px"><p class="note" id="picksum" style="margin-top:0"></p><div id="picklist"></div></div>
+  <h2 style="margin-top:24px">Fixed plans each day</h2>
+  <p class="note" style="margin-top:-6px">Fireworks, character meals, parades, naps: the day plan works around them. If something ends after your leave time, the leave time moves later.</p>
+  <div id="evset"></div>
+  <h2 style="margin-top:24px">Keep a copy</h2>
+  <div class="panel"><p class="note" style="margin-top:0">Everything (picks, days, events, settings) in one code. Paste it on another phone to pick up where you left off.</p>
+    <div class="row"><button class="small" id="bkcopy">Copy backup code</button><button class="small" id="bkfile">Download backup file</button></div>
+    <textarea id="restoreTxt" placeholder="Paste a backup code here" style="margin-top:10px"></textarea>
+    <div class="row"><button class="small" id="bkrestore">Restore from code</button><label class="small" style="display:inline-flex;align-items:center">Restore from file <input type="file" id="bkload" accept=".json,.txt" style="width:0;height:0;opacity:0"></label></div>
+    <p class="note" id="bkst"></p></div>
+</section>
+
+<section id="v-parks" class="hide">
   <h2>Which park on which day</h2>
   <p class="note" style="margin-top:-6px">Every single-park day and every park-hop split (12:30 or 3:30) is simulated with your priorities, then every combination across your days is ranked. Visiting a park twice counts its big rides only once.</p>
   <div class="row" style="margin:10px 0 16px"><div class="seg" id="modes2"><button data-om="standby">Standby only</button><button data-om="multi">Multi + Single Pass</button><button data-om="pays">Premier where it pays</button><button data-om="force">Always Premier at my Premier parks</button></div><label><input type="checkbox" id="hopper2"> Park hopper tickets</label></div>
@@ -154,10 +178,10 @@ const GATE = {MK:[28.4161,-81.5812], EP:[28.3753,-81.5494], HS:[28.3577,-81.5592
 const EE = {MK:/TRON|Seven|Space|Peter|Winnie|Under|small|Barnstormer|Dumbo|Mad Tea|Buzz|Speedway|Astro|PeopleMover/, EP:/Guardians|Frozen|Remy|Test Track|Soarin|Spaceship/, HS:/Slinky|Alien|Toy Story|Rise|Smugglers|Runaway|Tower|Rock/};
 const DAY = n => { const x = new Date(); x.setDate(x.getDate() + n); return x.toLocaleDateString('en-CA'); };
 const DEF = {
-  kidH:48, todH:34, swap:true, payers:3, tval:100, checkin:DAY(-1), day:0, mode:'multi', omode:'pays', premierParks:{MK:true,HS:false,EP:false}, view:'parks', hopper:true, hopCost:95,
-  days:[{date:DAY(0),park:'MK',start:'08:30',end:'20:30',open:'09:00',lunch:'12:00',rest:false,crowd:1,on:true},
-        {date:DAY(1),park:'EP',start:'08:30',end:'20:30',open:'09:00',lunch:'12:00',rest:false,crowd:1,on:true},
-        {date:DAY(2),park:'HS',start:'08:30',end:'13:30',open:'09:00',lunch:'',rest:false,crowd:1,on:true}],
+  kidH:48, todH:34, swap:true, payers:3, tval:100, checkin:DAY(29), day:0, mode:'multi', omode:'pays', premierParks:{MK:true,HS:false,EP:false}, view:'picks', pickPark:'MK', hopper:true, hopCost:95,
+  days:[{date:DAY(30),park:'MK',start:'08:30',end:'20:30',open:'09:00',lunch:'12:00',rest:false,crowd:1,on:true},
+        {date:DAY(31),park:'HS',start:'08:30',end:'20:30',open:'09:00',lunch:'12:00',rest:false,crowd:1,on:true},
+        {date:DAY(32),park:'EP',start:'08:30',end:'13:30',open:'09:00',lunch:'',rest:false,crowd:1,on:true}],
   price:{MK:{multi:42,premier:429},HS:{multi:37,premier:349},EP:{multi:32,premier:249}},
   single:{'TRON Lightcycle / Run':24,'Seven Dwarfs Mine Train':18,'Guardians of the Galaxy: Cosmic Rewind':22,'Star Wars: Rise of the Resistance':25},
   pri:{}, live:{done:{},down:{},wait:{}}
@@ -235,14 +259,16 @@ function simulate(day, mode, seed, from) {
   let held = from ? [] : advancePicks(park, day, mode), usedMulti = 0, val = 0, inLine = 0, rides = 0, saved = 0;
   const brks = [];
   if (day.lunch) brks.push({s: hm(day.lunch), len: 40, what: 'Lunch (mobile order)', d: false});
+  for (const e of day.ev || []) if (e.at && +e.len > 0) brks.push({s: hm(e.at), len: +e.len, what: e.what || 'Planned event', d: false, firm: true});
+  brks.sort((a, b) => a.s - b.s);
   if (day.rest) brks.push({s: 13*60+30, len: 150, what: 'Rest break at your hotel', d: false, hotel: true});
   for (const b of brks) if (b.s < t) b.d = true;
   const premierUsed = {};
   const isLL = r => r.ll !== 'none';
   for (let guard = 0; guard < 200 && t < tEnd - 5; guard++) {
     const br = brks.find(b => !b.d && t >= b.s - 10);
-    if (br) { br.d = true; log.push({t, end: t + br.len, kind: 'br', name: br.what}); t += br.len; if (br.hotel) pos = GATE[park]; continue; }
-    const nextBreak = Math.min(...brks.filter(b => !b.d).map(b => b.s), tEnd);
+    if (br) { br.d = true; const e0 = (br.firm ? Math.max(t, br.s) : t) + br.len; log.push({t, end: e0, kind: 'br', name: br.what}); t = e0; if (br.hotel) pos = GATE[park]; continue; }
+    const nb = brks.filter(b => !b.d).sort((a, b) => a.s - b.s)[0], nextBreak = Math.min(nb ? nb.s : Infinity, tEnd), slack = nb?.firm ? 0 : 15; // planned events are firm
     // 1) a held Lightning Lane whose window is open
     const h = held.filter(x => !done[x.r.name] || true).find(x => t + walk(pos, [x.r.lat, x.r.lon]) >= x.s && t + walk(pos, [x.r.lat, x.r.lon]) <= x.e);
     if (h) {
@@ -270,7 +296,7 @@ function simulate(day, mode, seed, from) {
       const q = prem ? 8 : wait(r, arrive, day, park);
       if (!isFinite(q)) continue;
       const cost = w + q + r.dur + switchCost(r), fin = t + cost;
-      if (fin > tEnd || fin > nextBreak + 15) continue;
+      if (fin > tEnd || fin > nextBreak + slack) continue;
       if (nextHeld && fin + walk([r.lat, r.lon], [nextHeld.r.lat, nextHeld.r.lon]) > nextHeld.e) continue;
       const v = pri(r)**2 * (done[r.name] ? (r.thrill >= 2 ? 0.3 : 0.05) : 1) * (switchCost(r) ? 1.1 : 1);
       const sc = v / cost * (seed === 1 ? 1 : 0.75 + rand()*0.5);
@@ -327,8 +353,8 @@ function tlHTML(log) {
 
 function render() {
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.view));
-  ['parks','plan','book','tweak','live'].forEach(v => $('v-' + v).classList.toggle('hide', v !== S.view));
-  if (S.view === 'parks') renderParks(); if (S.view === 'plan') renderPlan(); if (S.view === 'book') renderBook(); if (S.view === 'tweak') renderTweak(); if (S.view === 'live') renderLive();
+  ['picks','parks','plan','book','tweak','live'].forEach(v => $('v-' + v).classList.toggle('hide', v !== S.view));
+  if (S.view === 'picks') renderPicks(); if (S.view === 'parks') renderParks(); if (S.view === 'plan') renderPlan(); if (S.view === 'book') renderBook(); if (S.view === 'tweak') renderTweak(); if (S.view === 'live') renderLive();
 }
 const dlab = d => new Date(d.date + 'T12:00').toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'});
 const SH = {MK:'MK', HS:'Studios', EP:'EPCOT'};
@@ -410,6 +436,20 @@ function renderBook() {
     return `<div class="panel"><h3>${dt}: ${esc(PN[d.park])}${d.hop ? ' then ' + esc(PN[d.hop.to]) + ' from ' + fmt(hm(d.hop.at)) : ''}</h3><p>Recommended: ${rec}</p><ol class="check">${p.held.map(x => `<li><b>${esc(x.r.name)}</b>: ${x.kind === 'single' ? 'Single Pass' : 'Multi Pass'}, aim for ${fmt(x.s)} to ${fmt(x.e)}</li>`).join('')}</ol><p class="note">On the day: after your first Multi Pass ride, immediately book the next one in the app. Be at the gate for Early Entry at ${fmt(hm(d.start))} and follow the first rides in the day plan; waits are lowest now.</p></div>`;
   }).join('');
 }
+const TIERS = [[5,'Must-do'],[4,'High'],[3,'Medium'],[2,'Low'],[0,'Skip']];
+const EVP = [['Fireworks','21:00',30],['Character meal','12:00',75],['Parade','15:00',30],['Show','14:00',30],['Nap / rest','13:00',90]];
+function renderPicks() {
+  const pk = S.pickPark || 'MK', rs = M.parks[pk].rides;
+  document.querySelectorAll('#pickpark button').forEach(b => b.setAttribute('aria-pressed', b.dataset.pk2 === pk));
+  const cnt = TIERS.map(([v, l]) => [l, rs.filter(r => (pri(r) === 1 ? 2 : pri(r)) === v).length]).filter(x => x[1]).map(([l, n]) => n + ' ' + l.toLowerCase()).join(' · ');
+  $('picksum').textContent = PN[pk] + ': ' + cnt + '. Must-do counts 25 points, High 16, Medium 9, Low 4, Skip 0.';
+  $('picklist').innerHTML = rs.map(r => { const p = pri(r) === 1 ? 2 : pri(r); return `<div class="pick"><b>${esc(r.name)}</b><small>${r.height ? r.height + '" min' : 'any height'}${r.height > S.todH ? ' · Rider Switch for the toddler' : ' · toddler can ride'}${r.thrill >= 2 ? ' · thrill' : ''} · ${r.ll === 'single' ? 'Single Pass' : r.ll === 'none' ? 'no Lightning Lane' : 'Multi Pass'}${r.peak ? ' · busy-day posted wait ~' + r.peak + ' min' : ''}</small>
+    <div class="tiers">${TIERS.map(([v, l]) => `<button data-tier="${v}" data-rn="${esc(r.name)}" aria-pressed="${p === v}">${l}</button>`).join('')}</div></div>`; }).join('');
+  $('evset').innerHTML = S.days.map((d, i) => `<div class="panel"><h3>${esc(dlab(d))}: ${esc(PN[d.park])}${d.hop ? ' then ' + esc(PN[d.hop.to]) : ''}${d.on ? '' : ' (day off)'}</h3>
+    <p class="note" style="margin:2px 0 6px">Arrive ${fmt(hm(d.start))}, leave ${fmt(hm(d.end))}</p>
+    ${(d.ev || []).map((e, j) => `<div class="ev2"><input type="text" data-evk="what" data-i="${i}" data-j="${j}" value="${esc(e.what)}" aria-label="What"><input type="time" data-evk="at" data-i="${i}" data-j="${j}" value="${e.at}" aria-label="Starts"><input type="number" data-evk="len" data-i="${i}" data-j="${j}" value="${e.len}" aria-label="Minutes"><button class="small" data-evdel="${i},${j}" aria-label="Remove">✕</button></div>`).join('')}
+    <div class="tiers">${EVP.map(([w], k) => `<button data-evadd="${i},${k}">+ ${w}</button>`).join('')}</div></div>`).join('');
+}
 function renderTweak() {
   ['kidH','todH','payers','tval','hopCost'].forEach(k => $(k).value = S[k]); $('swap').checked = S.swap; $('hopper').checked = S.hopper;
   $('dayset').innerHTML = S.days.map((d, i) => `<div style="padding:8px 0;border-top:1px solid var(--line)"><label><input type="checkbox" data-dk="on" data-i="${i}" ${d.on ? 'checked' : ''}> ${new Date(d.date + 'T12:00').toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'})}</label>
@@ -446,8 +486,24 @@ async function fetchLive() {
   } catch { $('lstatus').textContent = "Couldn't reach the live wait feed (no signal?). Type posted waits from the Disney app into the table."; }
 }
 
+function restoreFrom(txt) {
+  txt = (txt || '').trim(); if (!txt) { $('bkst').textContent = 'Paste a backup code first.'; return; }
+  try { const o = JSON.parse(txt.startsWith('{') ? txt : decodeURIComponent(escape(atob(txt)))); if (!o.days || !o.pri) throw 0;
+    S = Object.assign(structuredClone(DEF), o, {view: 'picks'}); rerun(); $('bkst').textContent = 'Restored.'; }
+  catch { $('bkst').textContent = "That doesn't look like a backup code from this planner."; }
+}
+document.addEventListener('change', e => { if (e.target.id === 'bkload' && e.target.files[0]) e.target.files[0].text().then(restoreFrom); });
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.tier) { S.pri[b.dataset.rn] = +b.dataset.tier; rerun(); return; }
+  if (b.dataset.pk2) { S.pickPark = b.dataset.pk2; save(); renderPicks(); return; }
+  if (b.dataset.evadd) { const [i, k] = b.dataset.evadd.split(',').map(Number), [w, at, len] = EVP[k], d = S.days[i]; (d.ev ||= []).push({what: w, at, len});
+    if (hm(at) + len > hm(d.end)) d.end = hhmm(hm(at) + len); rerun(); return; }
+  if (b.dataset.evdel) { const [i, j] = b.dataset.evdel.split(',').map(Number); S.days[i].ev.splice(j, 1); rerun(); return; }
+  if (b.id === 'bkcopy') { const c = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); $('restoreTxt').value = c;
+    (navigator.clipboard?.writeText(c) || Promise.reject()).then(() => $('bkst').textContent = 'Backup code copied. Paste it into a note or a message to yourself.', () => { $('restoreTxt').select(); $('bkst').textContent = 'Code is in the box above: select it and copy.'; }); return; }
+  if (b.id === 'bkfile') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], {type: 'application/json'})); a.download = 'park-picks-backup.json'; a.click(); $('bkst').textContent = 'Backup file saved to your downloads.'; return; }
+  if (b.id === 'bkrestore') { restoreFrom($('restoreTxt').value); return; }
   if (b.dataset.v) { S.view = b.dataset.v; save(); render(); }
   else if (b.dataset.d) { S.day = +b.dataset.d; save(); render(); }
   else if (b.dataset.om) { S.omode = b.dataset.om; save(); render(); }
@@ -468,6 +524,8 @@ document.addEventListener('input', e => {
   else if (el.dataset.ppk) { S.premierParks[el.dataset.ppk] = v; rerun(); return; }
   else if (el.dataset.pk) S.price[el.dataset.pk][el.dataset.pt] = +v;
   else if (el.dataset.sk) S.single[el.dataset.sk] = +v;
+  else if (el.dataset.evk) { const d = S.days[+el.dataset.i], e = d.ev[+el.dataset.j]; e[el.dataset.evk] = el.dataset.evk === 'len' ? +v : v;
+    if (e.at && hm(e.at) + (+e.len || 0) > hm(d.end)) d.end = hhmm(hm(e.at) + (+e.len || 0)); for (const k in cache) delete cache[k]; save(); return; }
   else if (el.dataset.lk) { const k = el.dataset.lk; S.live[k][el.dataset.r] = k === 'wait' ? (v === '' ? undefined : +v) : v; save(); renderLive(); return; }
   else if (el.id === 'lpark' || el.id === 'lnow') { renderLive(); return; }
   else return;
@@ -475,7 +533,7 @@ document.addEventListener('input', e => {
   if (S.view === 'book') renderBook();
 });
 document.addEventListener('change', e => { if (e.target.id === 'lpark' || e.target.id === 'lnow') renderLive(); });
-S.view = 'live';
+if (S.days.some(d => d.on && d.date === new Date().toLocaleDateString('en-CA'))) S.view = 'live';
 render();
 
 (() => {
@@ -483,7 +541,7 @@ render();
   const di = S.days.findIndex(d => d.date === iso);
   if (di >= 0) { const d = S.days[di], now = new Date().getHours() * 60 + new Date().getMinutes();
     $('lpark').value = d.hop && now >= hm(d.hop.at) ? d.hop.to : d.park; }
-  S.view = 'live'; render();
+  if (di >= 0) { S.view = 'live'; render(); }
   $('lnow').value = ''; fetchLive();
   $('lpark').addEventListener('change', () => fetchLive());
   setInterval(() => { if (document.visibilityState === 'visible') { $('lnow').value = ''; fetchLive(); } }, 5 * 60 * 1000);
