@@ -91,6 +91,7 @@ button.small{font:inherit;font-size:14px;font-weight:700;border:1px solid var(--
   <div class="row" style="margin:10px 0 16px"><div class="seg" id="modes2"><button data-om="standby">Standby only</button><button data-om="multi">Multi + Single Pass</button><button data-om="pays">Premier where it pays</button><button data-om="force">Always Premier at my Premier parks</button></div><label><input type="checkbox" id="hopper2"> Park hopper tickets</label></div>
   <div class="grid2"><div id="combos"><p class="note">Calculating…</p></div>
   <div><div class="panel"><h3>How busy each park will be</h3><p class="note">Expected crowds vs. a typical February Tue-Thu, from the matching days in Feb 2025 and 2026 (same distance from Presidents' Day). Lower is better.</p><div class="scroll"><table class="heat" id="heat"></table></div></div>
+  <div class="panel"><h3>Each park on each day</h3><p class="note">Ride points each park earns if you spend that whole day there (first visit, your hours for that day). A plan's points are roughly one cell per day; compare two plans by adding their cells.</p><div class="scroll"><table class="heat" id="pxd"></table></div><p class="note" id="pxdnote"></p></div>
   <div class="panel"><h3>How to read this</h3><p class="note">Ride points weight each ride by priority squared, so must-dos count far more than fillers. The overall score subtracts the money spent, valued at your "hour out of line" setting, so a hop or Premier Pass only ranks high if it earns its cost. Pass cost covers the people aged 3 and up; hopping adds the hopper upgrade. Travel between parks: monorail MK↔EPCOT about 40 min, Skyliner EPCOT↔Studios about 30, bus MK↔Studios about 50, with a stroller.</p></div></div></div>
 </section>
 
@@ -155,7 +156,7 @@ const DAY = n => { const x = new Date(); x.setDate(x.getDate() + n); return x.to
 const DEF = {
   kidH:48, todH:34, swap:true, payers:3, tval:100, checkin:DAY(-1), day:0, mode:'multi', omode:'pays', premierParks:{MK:true,HS:false,EP:false}, view:'parks', hopper:true, hopCost:95,
   days:[{date:DAY(0),park:'MK',start:'08:30',end:'20:30',open:'09:00',lunch:'12:00',rest:false,crowd:1,on:true},
-        {date:DAY(1),park:'EP',start:'08:30',end:'19:30',open:'09:00',lunch:'12:00',rest:false,crowd:1,on:true},
+        {date:DAY(1),park:'EP',start:'08:30',end:'20:30',open:'09:00',lunch:'12:00',rest:false,crowd:1,on:true},
         {date:DAY(2),park:'HS',start:'08:30',end:'13:30',open:'09:00',lunch:'',rest:false,crowd:1,on:true}],
   price:{MK:{multi:42,premier:429},HS:{multi:37,premier:349},EP:{multi:32,premier:249}},
   single:{'TRON Lightcycle / Run':24,'Seven Dwarfs Mine Train':18,'Guardians of the Galaxy: Cosmic Rewind':22,'Star Wars: Rise of the Resistance':25},
@@ -369,6 +370,9 @@ function renderParks() {
   const key = 'opt' + S.omode;
   if (!cache[key]) { $('combos').innerHTML = '<p class="note">Testing every combination of parks and hops…</p>'; setTimeout(() => { cache[key] = optimize(S.omode); if (S.view === 'parks') renderParks(); }, 30); return; }
   const {top, n} = cache[key], mx = top[0]?.val || 1;
+  const mk = 'pxd' + S.omode; cache[mk] ??= on.map(d => Object.fromEntries(['MK','HS','EP'].map(p => [p, runDay(d, p, null, S.omode === 'standby' ? 'standby' : S.omode === 'force' && S.premierParks[p] ? 'pp:' + p : 'multi', new Set(), 40)])));
+  $('pxd').innerHTML = '<tr><th></th>' + on.map(d => `<th>${esc(dlab(d))}<br><small>${fmt(hm(d.start))}-${fmt(hm(d.end))}</small></th>`).join('') + '</tr>' + ['MK','HS','EP'].map(p => '<tr><th>' + PN[p] + '</th>' + cache[mk].map(c => { const r = c[p]; return `<td><b>${Math.round(r.val)}</b> pts<br><small>${r.unique} rides · ${(r.inLine / 60).toFixed(1)} h line${r.missed.length ? ' · misses ' + r.missed.length + ' must-do' : ''}</small></td>`; }).join('') + '</tr>').join('');
+  $('pxdnote').textContent = 'Points = priority squared per ride (must-do 25, priority 4 = 16, 3 = 9), repeats count a little. ' + (S.omode === 'pays' ? 'Cells assume Multi + Single Pass.' : S.omode === 'force' ? 'Cells use Premier at your Premier parks.' : '');
   $('combos').innerHTML = `<p class="note" style="margin-top:0">${n} combinations tested. Best first.</p>` + top.map((c, k) => `<div class="combo${k ? '' : ' top'}">
     <div class="row" style="justify-content:space-between"><h3>${k ? 'Option ' + (k + 1) : 'Best plan'}</h3><button class="small" data-apply="${k}">Use this plan</button></div>
     <div class="days2">${c.acc.map(x => `<span><b>${esc(dlab(S.days[x.i]).split(',')[0])}</b> ${SH[x.o.park]}${x.o.hop ? ' → ' + SH[x.o.hop.to] + ' at ' + fmt(hm(x.o.hop.at)) : ''}${x.o.pp ? ' <span class="tag t-pp">Premier' + (x.o.hop ? ' at ' + x.o.pp.split(',').map(p => SH[p]).join(' + ') : '') + '</span>' : ''}</span>`).join('')}</div>
