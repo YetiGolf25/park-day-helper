@@ -377,6 +377,23 @@ function runDay(day, park, hop, mode, seen, n) { // seen: parks visited on earli
 const cache = {};
 const plan = (d, m) => cache[d + m] ??= (() => { const seen = new Set(); S.days.slice(0, d).filter(x => x.on).forEach(x => { seen.add(x.park); if (x.hop) seen.add(x.hop.to); }); const day = S.days[d]; return runDay(day, day.park, day.hop, m, seen); })();
 const planNS = (d, m) => cache[d + m + 'ns'] ??= (() => { const seen = new Set(); S.days.slice(0, d).filter(x => x.on).forEach(x => { seen.add(x.park); if (x.hop) seen.add(x.hop.to); }); const day = {...S.days[d], noShows: true}; return runDay(day, day.park, day.hop, m, seen); })();
+// Premier as time back: the earliest leave time at which a Premier day matches the Multi + Single day's ride value
+function timeBack(i) {
+  const key = 'tb' + i; if (key in cache) return cache[key];
+  const day = S.days[i]; if (day.hop) return cache[key] = null;
+  const seen = new Set(); S.days.slice(0, i).filter(x => x.on).forEach(x => { seen.add(x.park); if (x.hop) seen.add(x.hop.to); });
+  const goal = plan(i, 'multi').val * 0.98, run = end => runDay({...day, end: hhmm(end)}, day.park, null, 'premier', seen, 40);
+  let lo = hm(day.start) + 90, hi = hm(day.end);
+  if (run(hi).val < goal) return cache[key] = null;
+  while (hi - lo > 15) { const mid = Math.round((lo + hi) / 30) * 15; if (mid <= lo || mid >= hi) break; if (run(mid).val >= goal) hi = mid; else lo = mid; }
+  return cache[key] = hi;
+}
+// Feb 2026 sell-outs, by days from Presidents' Day (WDWNT and Disney Tourist Blog, Feb 10 2026)
+const SOLD = {MK:{premier:[-4,-3,-2,-1,0,1,2]}, HS:{premier:[-3,-2,-1]}, EP:{premier:[0], multi:[-4,-3,-2,-1,0,1]}};
+function soldRisk(d, park) { const dt = new Date(d.date + 'T12:00'); if (dt.getMonth() !== 1) return [];
+  const pd = new Date(dt.getFullYear(), 1, 1, 12); while (pd.getDay() !== 1) pd.setDate(pd.getDate() + 1); pd.setDate(pd.getDate() + 14);
+  const off = Math.round((dt - pd) / 864e5), s = SOLD[park] || {};
+  return Object.entries(s).filter(([, a]) => a.includes(off)).map(([k]) => k); }
 function rerun() { for (const k in cache) delete cache[k]; save(); render(); }
 
 function tlHTML(log) {
@@ -460,7 +477,7 @@ function renderPlan() {
     + '<p class="note" style="margin:10px 0 2px">Ride value (priority-weighted)</p>' + R.map(x => `<div class="b"><span>${lab[x.m]}</span><i class="c" style="width:${x.p.val/mv*100}%"></i><span>${Math.round(x.p.val/mv*100)}%</span></div>`).join('');
   const mu = R[1].p, pp = R[2].p, extra = pp.cost - mu.cost, saved = (pp.saved - mu.saved) / 60;
   const perHr = saved > 0.1 ? Math.round(extra / saved) : null;
-  $('verdict').innerHTML = `<p class="verdict">Premier costs <b>$${extra.toLocaleString()}</b> more than Multi + Single, skips about <b>${saved.toFixed(1)} h</b> more line time and adds <b>${pp.unique - mu.unique}</b> different rides (${pp.rides - mu.rides} incl. repeats). ${perHr ? `That's <b>$${perHr}/hour</b> saved: ${perHr <= S.tval ? 'worth it at your $' + S.tval + '/hour.' : 'not worth it at your $' + S.tval + '/hour.'}` : 'It saves almost no time on this day.'}</p>`;
+  $('verdict').innerHTML = `<p class="verdict">Premier costs <b>$${extra.toLocaleString()}</b> more than Multi + Single, skips about <b>${saved.toFixed(1)} h</b> more line time and adds <b>${pp.unique - mu.unique}</b> different rides (${pp.rides - mu.rides} incl. repeats). ${perHr ? `That's <b>$${perHr}/hour</b> saved: ${perHr <= S.tval ? 'worth it at your $' + S.tval + '/hour.' : 'not worth it at your $' + S.tval + '/hour.'}` : 'It saves almost no time on this day.'}</p>${(() => { const tb = timeBack(S.day), end = hm(day.end); if (tb == null) return day.hop ? '' : '<p class="verdict">Or as time back: Premier doesn\'t reach the Multi + Single day\'s rides even staying until ' + fmt(end) + '.</p>'; const gain = (end - tb) / 60; return `<p class="verdict">Or take it as time back: with Premier you'd get the same rides as the Multi + Single plan and <b>leave about ${fmt(tb)}</b> instead of ${fmt(end)}, <b>${gain.toFixed(1)} h earlier</b>${gain > 0.2 ? `, about $${Math.round(extra / gain).toLocaleString()} per hour back` : ''}. Set your leave time to ${fmt(tb)} in Priorities &amp; settings to see that day.</p>`; })()}`;
   $('src').textContent = `Model built ${new Date(M.built).toLocaleDateString()}. ${M.liveDays ? M.liveDays + ' weekdays of live logs blended in.' : 'Peak waits: Feb 2025-26 daily averages where queue-times has the ride, estimates otherwise; the live log blends in after ~5 weekdays.'} Hour-by-hour shape: February Tue-Thu 2016-2020. Real wait = 55-85% of posted, by ride. Crowd level for this park and weekday: ${cf(day).toFixed(2)}× a typical February Tue-Thu (the same day relative to Presidents' Day in Feb 2025 and 2026; 2016-2020 weekday patterns outside February). Walking: GPS ride locations at stroller pace.`;
 }
 function renderBook() {
@@ -472,7 +489,7 @@ function renderBook() {
     const p = plan(i, 'multi'), R = plan(i, 'premier'), extra = R.cost - p.cost, saved = (R.saved - p.saved)/60, perHr = saved > 0.1 ? extra / saved : Infinity;
     const dt = new Date(d.date + 'T12:00').toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'});
     const rec = (d.pp !== undefined && d.pp !== null ? true : d.pp === null ? false : perHr <= S.tval) ? `<b>Premier Pass</b> ($${R.cost.toLocaleString()})` : `<b>Multi Pass</b> + Single Passes ($${p.cost.toLocaleString()})`;
-    return `<div class="panel"><h3>${dt}: ${esc(PN[d.park])}${d.hop ? ' then ' + esc(PN[d.hop.to]) + ' from ' + fmt(hm(d.hop.at)) : ''}</h3><p>Recommended: ${rec}</p><ol class="check">${p.held.map(x => `<li><b>${esc(x.r.name)}</b>: ${x.kind === 'single' ? 'Single Pass' : 'Multi Pass'}, aim for ${fmt(x.s)} to ${fmt(x.e)}</li>`).join('')}</ol><p class="note">On the day: after your first Multi Pass ride, immediately book the next one in the app. Be at the gate for Early Entry at ${fmt(hm(d.start))} and follow the first rides in the day plan; waits are lowest now.</p></div>`;
+    return `<div class="panel"><h3>${dt}: ${esc(PN[d.park])}${d.hop ? ' then ' + esc(PN[d.hop.to]) + ' from ' + fmt(hm(d.hop.at)) : ''}</h3><p>Recommended: ${rec}</p>${(() => { const rk = [...soldRisk(d, d.park), ...(d.hop ? soldRisk(d, d.hop.to) : [])]; return rk.length ? `<p class="note" style="color:var(--coral)">Sell-out risk: the same day last year (days before Presidents' Day) ${PN[d.park]} ${rk.map(k => k === 'premier' ? 'Premier Pass' : 'Multi Pass').join(' and ')} sold out about a week ahead. Book at 7:00 sharp on your window day.</p>` : ''; })()}<ol class="check">${p.held.map(x => `<li><b>${esc(x.r.name)}</b>: ${x.kind === 'single' ? 'Single Pass' : 'Multi Pass'}, aim for ${fmt(x.s)} to ${fmt(x.e)}</li>`).join('')}</ol><p class="note">On the day: after your first Multi Pass ride, immediately book the next one in the app. ${hm(d.start) < hm(d.open) ? 'Be at the gate for Early Entry at ' + fmt(hm(d.start)) : 'Arrive at ' + fmt(hm(d.start))} and follow the first rides in the day plan; waits are lowest now.</p></div>`;
   }).join('');
 }
 const TIERS = [[5,'Must-do'],[4,'High'],[3,'Medium'],[2,'Low'],[0,'Skip']];
