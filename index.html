@@ -44,7 +44,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .ev time{font-weight:700;font-variant-numeric:tabular-nums}
 .ev small{display:block;color:var(--mute);font-size:13px}
 .tag{font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
-.t-ll{background:var(--coral);color:#1b0b07}.t-sb{background:var(--sea2)}.t-br{background:var(--sun);color:#2a1d00}.t-pp{background:#7a3cff;color:#fff}.t-sh{background:#1f7a3a;color:#fff}
+.t-ll{background:var(--coral);color:#1b0b07}.t-sb{background:var(--sea2)}.t-br{background:var(--sun);color:#2a1d00}.t-pp{background:#7a3cff;color:#fff}.t-sh{background:#1f7a3a;color:#fff}.planbox{margin-top:8px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px}.planbox b{font-size:14px}
 .heat td,.heat th{padding:8px 10px;text-align:center;font-weight:700;border:2px solid var(--card)}.heat th{font-weight:700;color:var(--mute);font-size:14px}
 .combo{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
 .combo.top{border-color:var(--coral)}
@@ -151,7 +151,7 @@ button.small{font:inherit;font-size:14px;font-weight:700;border:1px solid var(--
       <div class="row" style="margin-top:8px"><label><input type="checkbox" id="hopper"> Consider park hopping</label><label for="hopCost">Hopper upgrade per person ($)</label><input type="number" id="hopCost" value="95"></div>
       <div class="row" style="margin-top:8px"><label for="tval">What an hour out of line is worth to you ($)</label><input type="number" id="tval" value="100"></div>
     </div>
-    <div class="panel"><h3>Days</h3><div id="dayset"></div><p class="note">Resort guests get Early Entry 30 minutes before opening. Feb hours are published around Jan 10; until then these are typical February hours.</p></div>
+    <div class="panel"><h3>Days</h3><p class="note" style="margin-top:0">Dates and hours are fixed: the planner works inside them. The park is only your current pick: Which park when ignores it and tries every park on every day, and its "Use this plan" button fills it in. Day plans and the booking checklist follow it.</p><div id="dayset"></div><p class="note">Resort guests get Early Entry 30 minutes before opening. Feb hours are published around Jan 10; until then these are typical February hours.</p></div>
     <div class="panel"><h3>Premier Pass</h3><p class="note" style="margin-top:0">Parks you'd consider buying Premier for. The park-and-day ranking only tries Premier at these.</p><div class="row" id="ppset"></div></div>
     <div class="panel"><h3>Prices per person (estimates)</h3><div id="prices"></div><p class="note">Live prices for the next 30 days already range: Magic Kingdom Premier $419-499, Multi $32-45 (holiday period). Premier is priced by date: the planner raises or lowers the price you enter here with each day's expected crowd (about ±5% across your days). Update when Feb prices post.</p></div>
   </div>
@@ -182,7 +182,7 @@ const EE = {MK:/TRON|Seven|Space|Peter|Winnie|Under|small|Barnstormer|Dumbo|Mad 
 const DAY = n => { const x = new Date(); x.setDate(x.getDate() + n); return x.toLocaleDateString('en-CA'); };
 const DEF = {
   kidH:48, todH:34, swap:true, payers:3, tval:100, checkin:DAY(29), day:0, mode:'multi', omode:'pays', premierParks:{MK:true,HS:false,EP:false}, view:'picks', pickPark:'MK', hopper:true, hopCost:95,
-  days:[{date:DAY(30),park:'MK',start:'08:30',end:'20:30',open:'09:00',lunch:'12:00',rest:false,crowd:1,on:true},
+  days:[{date:DAY(30),park:'MK',start:'09:30',end:'20:30',open:'09:00',lunch:'12:00',rest:false,crowd:1,on:true},
         {date:DAY(31),park:'HS',start:'08:30',end:'20:30',open:'09:00',lunch:'12:00',rest:false,crowd:1,on:true},
         {date:DAY(32),park:'EP',start:'08:30',end:'13:30',open:'09:00',lunch:'',rest:false,crowd:1,on:true}],
   price:{MK:{multi:42,premier:429},HS:{multi:37,premier:349},EP:{multi:32,premier:249}},
@@ -501,11 +501,12 @@ function renderPicks() {
 function renderTweak() {
   ['kidH','todH','payers','tval','hopCost'].forEach(k => $(k).value = S[k]); $('swap').checked = S.swap; $('hopper').checked = S.hopper;
   $('dayset').innerHTML = S.days.map((d, i) => `<div style="padding:8px 0;border-top:1px solid var(--line)"><label><input type="checkbox" data-dk="on" data-i="${i}" ${d.on ? 'checked' : ''}> ${new Date(d.date + 'T12:00').toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'})}</label>
-    <div class="row"><input type="date" data-dk="date" data-i="${i}" value="${d.date}" aria-label="Date"><select data-dk="park" data-i="${i}" aria-label="Park">${Object.entries(PN).map(([k, v]) => `<option value="${k}" ${k === d.park ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    <div class="row"><input type="date" data-dk="date" data-i="${i}" value="${d.date}" aria-label="Date">
     <label>Arrive <input type="time" data-dk="start" data-i="${i}" value="${d.start}"></label><label>Leave <input type="time" data-dk="end" data-i="${i}" value="${d.end}"></label>
     <label>Opens <input type="time" data-dk="open" data-i="${i}" value="${d.open}"></label><label>Lunch <input type="time" data-dk="lunch" data-i="${i}" value="${d.lunch}"></label>
-    <label>Hop to <select data-dk="hopto" data-i="${i}"><option value="">No hop</option>${Object.entries(PN).filter(([k]) => k !== d.park).map(([k, v]) => `<option value="${k}" ${d.hop?.to === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label><label>at <input type="time" data-dk="hopat" data-i="${i}" value="${d.hop?.at || '15:30'}"></label>
-    <label>Extra crowd adjust × <input type="number" step="0.05" data-dk="crowd" data-i="${i}" value="${d.crowd}"></label><label><input type="checkbox" data-dk="rest" data-i="${i}" ${d.rest ? 'checked' : ''}> Midday hotel break</label></div></div>`).join('');
+    <label>Extra crowd adjust × <input type="number" step="0.05" data-dk="crowd" data-i="${i}" value="${d.crowd}"></label><label><input type="checkbox" data-dk="rest" data-i="${i}" ${d.rest ? 'checked' : ''}> Midday hotel break</label></div>
+    <div class="planbox"><b>Current plan for this day</b><div class="row"><select data-dk="park" data-i="${i}" aria-label="Park">${Object.entries(PN).map(([k, v]) => `<option value="${k}" ${k === d.park ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    <label>Hop to <select data-dk="hopto" data-i="${i}"><option value="">No hop</option>${Object.entries(PN).filter(([k]) => k !== d.park).map(([k, v]) => `<option value="${k}" ${d.hop?.to === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label><label>at <input type="time" data-dk="hopat" data-i="${i}" value="${d.hop?.at || '15:30'}"></label></div></div></div>`).join('');
   $('ppset').innerHTML = Object.entries(PN).map(([k, v]) => `<label><input type="checkbox" data-ppk="${k}" ${S.premierParks[k] ? 'checked' : ''}> ${v}</label>`).join('');
   $('prices').innerHTML = Object.entries(S.price).map(([k, v]) => `<div class="row" style="margin:6px 0"><b style="width:9em">${PN[k]}</b><label>Multi $<input type="number" data-pk="${k}" data-pt="multi" value="${v.multi}"></label><label>Premier $<input type="number" data-pk="${k}" data-pt="premier" value="${v.premier}"></label></div>`).join('')
     + Object.entries(S.single).map(([k, v]) => `<div class="row" style="margin:6px 0"><label>${esc(k)} Single $<input type="number" data-sk="${esc(k)}" value="${v}"></label></div>`).join('');
